@@ -1,0 +1,51 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://relavix_crm_ci:ci-disposable@127.0.0.1:55432/relavix_crm_ci
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: relavix_crm_ci
+          POSTGRES_PASSWORD: ci-disposable
+          POSTGRES_DB: relavix_crm_ci
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U relavix_crm_ci -d relavix_crm_ci"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run check
+      - run: npm run db:deploy
+      - run: npm run db:status
+      - name: Check API against PostgreSQL
+        run: |
+          node apps/api/dist/main.js > "$RUNNER_TEMP/relavix-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:43101/api/health
+          curl --fail --silent --show-error http://127.0.0.1:43101/api/ready

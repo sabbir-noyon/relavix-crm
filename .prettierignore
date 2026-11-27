@@ -1,0 +1,10 @@
+.git/
+.local/
+node_modules/
+**/dist/
+**/coverage/
+**/generated/
+AGENTS.md
+package-lock.json
+.env
+.env.*
