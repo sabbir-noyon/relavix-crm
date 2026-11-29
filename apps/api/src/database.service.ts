@@ -5,7 +5,7 @@ import { PrismaClient } from './generated/prisma/client.js';
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
-  private readonly client: PrismaClient;
+  readonly client: PrismaClient;
 
   constructor(@Inject(API_ENVIRONMENT) environment: ApiEnvironment) {
     const adapter = new PrismaPg({
