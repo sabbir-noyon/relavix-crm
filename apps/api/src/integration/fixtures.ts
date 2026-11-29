@@ -89,10 +89,17 @@ export async function startIntegrationApp(context: TestContext) {
     if (typeof status === 'number') {
       assert.equal(response.status, status, `${method} ${path}`);
     } else {
-      assert.ok(status.includes(response.status), `${method} ${path} returned ${response.status}`);
+      assert.ok(
+        status.includes(response.status),
+        `${method} ${path} returned ${response.status}`,
+      );
     }
     const value = (await response.text()) || 'null';
-    return { data: JSON.parse(value) as T, headers: response.headers, status: response.status };
+    return {
+      data: JSON.parse(value) as T,
+      headers: response.headers,
+      status: response.status,
+    };
   }
 
   async function signup(
