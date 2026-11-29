@@ -74,10 +74,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       await queryClient.cancelQueries({ queryKey: sessionKey });
       const next = await request();
+      await queryClient.cancelQueries({ queryKey: sessionKey });
       releaseOrganizationData(queryClient.getQueryData(sessionKey), next);
       queryClient.setQueryData(sessionKey, next);
     } catch (error) {
       expired = error instanceof ApiError && error.status === 401;
+      if (expired) {
+        releaseOrganizationData(queryClient.getQueryData(sessionKey), null);
+        queryClient.setQueryData(sessionKey, null);
+      }
       throw error;
     } finally {
       locked.current = false;
