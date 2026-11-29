@@ -68,19 +68,21 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
         Email address
         <input name="email" type="email" autoComplete="username" required />
       </label>
-      <label>
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete={signingUp ? 'new-password' : 'current-password'}
-          aria-describedby={signingUp ? passwordHint : undefined}
-          required
-        />
+      <div>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete={signingUp ? 'new-password' : 'current-password'}
+            aria-describedby={signingUp ? passwordHint : undefined}
+            required
+          />
+        </label>
         {signingUp && (
           <small id={passwordHint}>Use 12 to 128 characters.</small>
         )}
-      </label>
+      </div>
       {signingUp && (
         <label>
           Organization name
