@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router';
 import { AccountPage, RequireSession } from './access';
 import { ProfilePage } from './account';
+import { CompaniesPage, ContactsPage, LeadsPage } from './customer-records';
 import { InviteAcceptance } from './invite-acceptance';
 import { InvitationsPage } from './invitations';
 import { OrganizationRoute, activeMembership } from './organization-scope';
@@ -129,7 +130,12 @@ export function App() {
                   Overview
                 </NavLink>
                 {active && (
-                  <NavLink to="/organization">Organization settings</NavLink>
+                  <>
+                    <NavLink to="/leads">Leads</NavLink>
+                    <NavLink to="/contacts">Contacts</NavLink>
+                    <NavLink to="/companies">Companies</NavLink>
+                    <NavLink to="/organization">Organization settings</NavLink>
+                  </>
                 )}
                 {active && canManageTeam(active.role) && (
                   <>
@@ -178,6 +184,30 @@ export function App() {
           />
           <Route path="status" element={<SystemStatus />} />
           <Route path="invite" element={<InviteAcceptance />} />
+          <Route
+            path="leads"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={LeadsPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="contacts"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={ContactsPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="companies"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={CompaniesPage} />
+              </RequireSession>
+            }
+          />
           <Route
             path="organization"
             element={
