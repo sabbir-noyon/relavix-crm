@@ -10,12 +10,16 @@ datasource db {
 }
 
 model Organization {
-  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name           String
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  memberships    Membership[]
-  invitations    Invitation[]
-  activeSessions AuthSession[]
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  memberships        Membership[]
+  invitations        Invitation[]
+  activeSessions     AuthSession[]
+  companies          Company[]
+  contacts           Contact[]
+  leads              Lead[]
+  customerActivities CustomerActivity[]
 
   @@map("organizations")
 }
@@ -29,15 +33,16 @@ enum MembershipRole {
 }
 
 model User {
-  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email               String        @unique @db.VarChar(254)
-  displayName         String        @map("display_name") @db.VarChar(100)
-  passwordHash        String        @map("password_hash")
-  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String             @unique @db.VarChar(254)
+  displayName         String             @map("display_name") @db.VarChar(100)
+  passwordHash        String             @map("password_hash")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   memberships         Membership[]
   sessions            AuthSession[]
-  sentInvitations     Invitation[]  @relation("InvitationCreator")
-  acceptedInvitations Invitation[]  @relation("InvitationAcceptor")
+  sentInvitations     Invitation[]       @relation("InvitationCreator")
+  acceptedInvitations Invitation[]       @relation("InvitationAcceptor")
+  customerActivities  CustomerActivity[]
 
   @@map("users")
 }
@@ -50,8 +55,12 @@ model Membership {
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  companies      Company[]
+  contacts       Contact[]
+  leads          Lead[]
 
   @@unique([organizationId, userId])
+  @@unique([organizationId, id])
   @@index([userId, organizationId])
   @@index([organizationId, role])
   @@index([organizationId, createdAt, id])
@@ -94,4 +103,99 @@ model Invitation {
   @@index([organizationId, createdAt])
   @@index([organizationId, createdAt, id])
   @@map("invitations")
+}
+
+model Company {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String    @db.VarChar(160)
+  assigneeId     String?   @map("assignee_id") @db.Uuid
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phone          String?   @db.VarChar(40)
+  website        String?   @db.VarChar(2048)
+  contacts       Contact[]
+  leads          Lead[]
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee     Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, createdAt, id])
+  @@index([organizationId, assigneeId])
+  @@map("companies")
+}
+
+model Contact {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String    @db.VarChar(160)
+  assigneeId     String?   @map("assignee_id") @db.Uuid
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phone          String?   @db.VarChar(40)
+  email          String?   @db.VarChar(254)
+  companyId      String?   @map("company_id") @db.Uuid
+  company        Company?  @relation(fields: [organizationId, companyId], references: [organizationId, id], onDelete: Restrict)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee     Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, companyId])
+  @@index([organizationId, archivedAt, createdAt, id])
+  @@index([organizationId, assigneeId])
+  @@map("contacts")
+}
+
+model Lead {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String       @db.VarChar(160)
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phone          String?      @db.VarChar(40)
+  email          String?      @db.VarChar(254)
+  companyId      String?      @map("company_id") @db.Uuid
+  company        Company?     @relation(fields: [organizationId, companyId], references: [organizationId, id], onDelete: Restrict)
+  source         String?      @db.VarChar(100)
+  notes          String?      @db.VarChar(4000)
+  status         LeadStatus   @default(NEW)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee       Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, companyId])
+  @@index([organizationId, status, archivedAt, createdAt, id])
+  @@index([organizationId, archivedAt, createdAt, id])
+  @@index([organizationId, assigneeId])
+  @@map("leads")
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  LOST
+
+  @@map("lead_status")
+}
+
+model CustomerActivity {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  actorId        String       @map("actor_id") @db.Uuid
+  entityType     String       @map("entity_type") @db.VarChar(20)
+  entityId       String       @map("entity_id") @db.Uuid
+  action         String       @db.VarChar(20)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor          User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, entityType, entityId, createdAt])
+  @@map("customer_activities")
 }
