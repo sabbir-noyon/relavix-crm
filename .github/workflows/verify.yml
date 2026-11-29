@@ -39,9 +39,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate
-      - run: npm run check
       - run: npm run db:deploy
       - run: npm run db:status
+      - name: Run checks with isolated PostgreSQL
+        run: RELAVIX_INTEGRATION_DATABASE_URL="$DATABASE_URL" npm run check
       - name: Check API against PostgreSQL
         run: |
           node apps/api/dist/main.js > "$RUNNER_TEMP/relavix-api.log" 2>&1 &
