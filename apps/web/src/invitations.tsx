@@ -1,13 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { ApiError } from './api';
 import { invitationLink } from './invitation-link';
 import {
+  OrganizationPageError,
+  OrganizationPagination,
+  useOrganizationPage,
+} from './organization-page';
+import {
   type OrganizationScope,
-  RetryPanel,
-  organizationKey,
   useOrganizationRequest,
-  useOrganizationResource,
 } from './organization-scope';
 import {
   type Invitation,
@@ -26,9 +27,8 @@ function invitationStatus(invitation: Invitation) {
 }
 
 function InvitationManager({ scope }: { scope: OrganizationScope }) {
-  const client = useQueryClient();
   const request = useOrganizationRequest();
-  const invitations = useOrganizationResource(
+  const invitations = useOrganizationPage(
     scope,
     'invitations',
     readInvitations,
@@ -40,12 +40,6 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
   const [created, setCreated] = useState<{ id: string; link: string } | null>(
     null,
   );
-
-  function reload() {
-    return client.invalidateQueries({
-      queryKey: organizationKey(scope, 'invitations'),
-    });
-  }
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,7 +68,7 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
       });
       setMessage('Invitation created. Share the link with the invited person.');
       form.reset();
-      await reload();
+      await invitations.restart();
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 409) {
         setError(
@@ -105,7 +99,7 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
         'Could not revoke the invitation. Check its current status and try again.',
       );
     } finally {
-      await reload();
+      await invitations.refetch();
       setBusy(false);
     }
   }
@@ -119,19 +113,23 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
     }
   }
 
+  const pages = (
+    <OrganizationPagination
+      list={invitations}
+      label="Invitation pages"
+      disabled={busy}
+    />
+  );
+
   if (invitations.isError) {
     return (
-      <RetryPanel
-        message="Could not load invitations."
-        retry={() => void invitations.refetch()}
-      />
-    );
-  }
-  if (!invitations.data) {
-    return (
-      <div className="panel">
-        <p role="status">Loading invitations…</p>
-      </div>
+      <>
+        <OrganizationPageError
+          list={invitations}
+          message="Could not load invitations."
+        />
+        {pages}
+      </>
     );
   }
 
@@ -150,7 +148,7 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
               {role === 'OWNER' && <option value="ADMIN">Admin</option>}
             </select>
           </label>
-          <button type="submit" disabled={busy}>
+          <button type="submit" disabled={busy || !invitations.data}>
             Create invitation
           </button>
         </form>
@@ -172,8 +170,14 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
         {error && <p role="alert">{error}</p>}
         <p role="status">{message}</p>
       </div>
-      {invitations.data.length === 0 ? (
-        <p>No invitations have been created.</p>
+      {!invitations.data ? (
+        <p role="status">Loading invitations…</p>
+      ) : invitations.data.length === 0 ? (
+        <p>
+          {invitations.pageNumber === 1
+            ? 'No invitations have been created.'
+            : 'No more invitations.'}
+        </p>
       ) : (
         <ul className="record-list">
           {invitations.data.map((invitation) => {
@@ -205,6 +209,7 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
           })}
         </ul>
       )}
+      {pages}
     </>
   );
 }

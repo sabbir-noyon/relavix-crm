@@ -1,11 +1,13 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import {
+  OrganizationPageError,
+  OrganizationPagination,
+  useOrganizationPage,
+} from './organization-page';
+import {
   type OrganizationScope,
-  RetryPanel,
-  organizationKey,
   useOrganizationRequest,
-  useOrganizationResource,
 } from './organization-scope';
 import {
   type ManagedRole,
@@ -57,10 +59,9 @@ function RoleForm({
 }
 
 function TeamRoster({ scope }: { scope: OrganizationScope }) {
-  const client = useQueryClient();
   const { recheckSession } = useSession();
   const request = useOrganizationRequest();
-  const roster = useOrganizationResource(scope, 'team', readTeam);
+  const roster = useOrganizationPage(scope, 'team', readTeam);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const organizationId = scope.membership.organizationId;
 
@@ -81,28 +82,54 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
         }
       }),
     networkMode: 'always',
-    onSuccess: () => {
+    onSuccess: (_result, operation) => {
       setConfirmation(null);
       return Promise.all([
-        client.invalidateQueries({ queryKey: organizationKey(scope, 'team') }),
+        operation.kind === 'remove' ? roster.restart() : roster.refetch(),
         recheckSession(),
       ]);
     },
   });
 
+  const pages = (
+    <OrganizationPagination
+      list={roster}
+      label="Team pages"
+      disabled={change.isPending}
+    />
+  );
+
   if (roster.isError) {
     return (
-      <RetryPanel
-        message="Could not load the team."
-        retry={() => void roster.refetch()}
-      />
+      <>
+        <OrganizationPageError
+          list={roster}
+          message="Could not load the team."
+        />
+        {pages}
+      </>
     );
   }
   if (!roster.data) {
     return (
-      <div className="panel">
-        <p role="status">Loading the team…</p>
-      </div>
+      <>
+        <div className="panel">
+          <p role="status">Loading the team…</p>
+        </div>
+        {pages}
+      </>
+    );
+  }
+  if (roster.data.length === 0) {
+    return (
+      <>
+        <p>
+          {roster.pageNumber === 1
+            ? 'No team members.'
+            : 'No more team members.'}
+        </p>
+        {pages}
+      </>
     );
   }
 
@@ -211,6 +238,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
           );
         })}
       </ul>
+      {pages}
     </>
   );
 }

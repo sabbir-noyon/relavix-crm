@@ -21,8 +21,14 @@ export type Invitation = {
 
 type CreatedInvitation = { id: string; token: string; expiresAt: string };
 
+export const organizationPageSize = 50;
+
 function organizationPath(organizationId: string): `/${string}` {
   return `/organizations/${encodeURIComponent(organizationId)}`;
+}
+
+function cursorSuffix(after: string | null) {
+  return after === null ? '' : `?${new URLSearchParams({ after })}`;
 }
 
 export function readOrganization(organizationId: string, signal: AbortSignal) {
@@ -36,9 +42,13 @@ export function updateOrganization(organizationId: string, name: string) {
   });
 }
 
-export function readTeam(organizationId: string, signal: AbortSignal) {
+export function readTeam(
+  organizationId: string,
+  after: string | null,
+  signal: AbortSignal,
+) {
   return apiRequest<TeamMember[]>(
-    `${organizationPath(organizationId)}/members`,
+    `${organizationPath(organizationId)}/members${cursorSuffix(after)}`,
     { signal },
   );
 }
@@ -74,9 +84,13 @@ export function transferOwnership(
   });
 }
 
-export function readInvitations(organizationId: string, signal: AbortSignal) {
+export function readInvitations(
+  organizationId: string,
+  after: string | null,
+  signal: AbortSignal,
+) {
   return apiRequest<Invitation[]>(
-    `${organizationPath(organizationId)}/invitations`,
+    `${organizationPath(organizationId)}/invitations${cursorSuffix(after)}`,
     { signal },
   );
 }

@@ -86,15 +86,17 @@ export function useOrganizationResource<T>(
 export function RetryPanel({
   message,
   retry,
+  retryLabel = 'Try again',
 }: {
   message: string;
   retry: () => void;
+  retryLabel?: string;
 }) {
   return (
     <div className="panel">
       <p role="alert">{message}</p>
       <button type="button" onClick={retry}>
-        Try again
+        {retryLabel}
       </button>
     </div>
   );
