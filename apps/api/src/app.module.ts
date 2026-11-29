@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { CustomersModule } from './customers/customers.module.js';
 import { DatabaseModule } from './database.module.js';
 import type { ApiEnvironment } from './environment.js';
 import { HealthController } from './health.controller.js';
@@ -7,7 +8,7 @@ import { OrganizationsModule } from './organizations/organizations.module.js';
 
 @Module({
   controllers: [HealthController],
-  imports: [AuthModule, OrganizationsModule],
+  imports: [AuthModule, OrganizationsModule, CustomersModule],
 })
 export class AppModule {
   static configure(environment: ApiEnvironment): DynamicModule {
