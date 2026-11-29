@@ -1,6 +1,6 @@
 # Relavix CRM
 
-Relavix CRM is a web application for managing sales relationships. The foundation provides a web shell, service health checks, an OpenAPI document and a PostgreSQL migration.
+Relavix CRM is a web application for managing sales relationships. The application supports accounts, organization membership, roles, invitations and service health checks.
 
 ## Set up on Windows
 
@@ -41,7 +41,7 @@ npm.cmd run db:deploy
 npm.cmd run db:status
 ```
 
-Run `npm.cmd run dev:api` and `npm.cmd run dev:web` in separate terminals. Restart the API command after server source changes. Open `http://127.0.0.1:43100` and follow **System status** to check application connectivity.
+Run `npm.cmd run dev:api` and `npm.cmd run dev:web` in separate terminals. Restart the API command after server source changes. Open `http://127.0.0.1:43100` to create an account and its first organization. Open **System status** to check application connectivity.
 
 | Endpoint                | Purpose                                                                    |
 | ----------------------- | -------------------------------------------------------------------------- |
@@ -49,7 +49,13 @@ Run `npm.cmd run dev:api` and `npm.cmd run dev:web` in separate terminals. Resta
 | `GET /api/ready`        | PostgreSQL connectivity. Returns HTTP 503 when the connection check fails. |
 | `GET /api/openapi.json` | OpenAPI document                                                           |
 
-The web dev server forwards `/api` to `127.0.0.1:43101`. When running the API alone, call its endpoints directly on port `43101`. Exported environment variables take precedence over the root `.env`.
+The web dev server forwards `/api` to `127.0.0.1:43101`. Exported environment variables take precedence over the root `.env`. Set `APP_ORIGIN` to the exact browser origin, with no trailing slash. It defaults to `http://127.0.0.1:43100`. Use an HTTPS origin for production configuration. Browser mutations require the configured origin and `X-Relavix-Request: 1`.
+
+### Invite a teammate locally
+
+Open **Invitations**, enter the teammate's account email and create an invitation. Copy the link displayed once and share it privately with the intended recipient. In a separate browser profile, open the link and sign in or create an account using that email. Accept the invitation and use the organization selector to switch between verified memberships.
+
+Invitations expire after 48 hours, can be revoked, and are single-use. The local flow uses manual link delivery. Sessions expire after seven days and signing out revokes the current session. Account email management and password recovery need a verified delivery flow.
 
 ## Verify changes
 
@@ -58,6 +64,18 @@ npm.cmd run db:generate
 npm.cmd run check
 ```
 
-`check` runs formatting, lint, TypeScript checks, tests and both builds. CI also applies migrations on a dedicated PostgreSQL instance and checks the running API. After a schema change, commit the reviewed SQL migration with the schema. `db:deploy` applies committed migrations and `db:status` reports migration state.
+`check` runs formatting, lint, TypeScript checks, tests and both builds. CI migrates its isolated PostgreSQL instance, runs the account and tenant HTTP suites, then checks the running API. After a schema change, commit the reviewed SQL migration with the schema. `db:deploy` applies committed migrations and `db:status` reports migration state.
 
-See [ADR 001](docs/architecture/ADR-001-stack.md) for the stack and local architecture.
+For the HTTP integration suites on Windows, provision a scratch database on the dedicated Relavix cluster. Use a separate terminal and substitute the URL-encoded password. The suites create synthetic accounts and organizations in that database.
+
+```powershell
+createdb -h 127.0.0.1 -p 55432 -U relavix_crm_local relavix_crm_phase1_test
+$env:RELAVIX_INTEGRATION_DATABASE_URL = 'postgresql://relavix_crm_local:replace-with-local-password@127.0.0.1:55432/relavix_crm_phase1_test'
+$env:DATABASE_URL = $env:RELAVIX_INTEGRATION_DATABASE_URL
+npm.cmd run db:deploy
+npm.cmd run check
+```
+
+Without `RELAVIX_INTEGRATION_DATABASE_URL`, the PostgreSQL-backed suites are skipped. They accept only the named loopback integration or CI databases. Use the application setup terminal to run the normal local environment.
+
+See the architecture records for the [stack](docs/architecture/ADR-001-stack.md) and [sessions and tenancy](docs/architecture/ADR-002-sessions-and-tenancy.md).
