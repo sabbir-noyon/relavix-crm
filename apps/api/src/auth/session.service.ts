@@ -24,6 +24,7 @@ export interface SessionContext {
 export interface SessionView {
   user: { id: string; email: string; displayName: string };
   memberships: {
+    membershipId: string;
     organizationId: string;
     organizationName: string;
     role: MembershipRole;
@@ -41,6 +42,7 @@ const sessionSelect = {
       memberships: {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: {
+          id: true,
           organizationId: true,
           role: true,
           organization: { select: { name: true } },
@@ -137,7 +139,8 @@ export class SessionService {
     return {
       user,
       memberships: memberships.map(
-        ({ organizationId, organization, role }) => ({
+        ({ id, organizationId, organization, role }) => ({
+          membershipId: id,
           organizationId,
           organizationName: organization.name,
           role,

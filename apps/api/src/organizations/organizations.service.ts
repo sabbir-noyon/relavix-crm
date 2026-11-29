@@ -127,6 +127,13 @@ export class OrganizationsService {
           membershipId,
         );
         requireRoleManagement(actor.role, target.role);
+        const assignments = {
+          where: { organizationId, assigneeId: target.id },
+          data: { assigneeId: null },
+        };
+        await transaction.company.updateMany(assignments);
+        await transaction.contact.updateMany(assignments);
+        await transaction.lead.updateMany(assignments);
         await transaction.membership.delete({
           where: { id: target.id, organizationId },
         });
