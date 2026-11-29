@@ -1,6 +1,6 @@
 # Relavix CRM
 
-Relavix CRM is a web application for managing sales relationships. The application supports accounts, organization membership, roles, invitations and service health checks.
+Relavix CRM is a web application for managing sales relationships. It supports accounts, organization membership, invitations and shared customer records for leads, contacts and companies.
 
 ## Set up on Windows
 
@@ -57,6 +57,14 @@ Open **Invitations**, enter the teammate's account email and create an invitatio
 
 Invitations expire after 48 hours, can be revoked, and are single-use. The local flow uses manual link delivery. Sessions expire after seven days and signing out revokes the current session. Account email management and password recovery need a verified delivery flow.
 
+## Customer records
+
+Use **Leads**, **Contacts** or **Companies** in the active organization. Each list supports searching and paging. Leads can be filtered by status, and leads and contacts can be filtered by linked company. Owners and admins can assign records to a current organization member. Members create records assigned to themselves and can edit their own active records.
+
+Owners and admins can archive and restore records. Company archival preserves existing lead and contact links. Select an active company when adding or changing a link.
+
+The REST paths are under `/api/organizations/:organizationId`. Lists accept `q`, `after` and `archived=true`. Lead lists also accept `status`, and lead and contact lists accept `companyId`. An archive request uses `DELETE /:recordId` on the relevant collection and restore uses `POST /:recordId/restore`.
+
 ## Verify changes
 
 ```powershell
@@ -64,7 +72,7 @@ npm.cmd run db:generate
 npm.cmd run check
 ```
 
-`check` runs formatting, lint, TypeScript checks, tests and both builds. CI migrates its isolated PostgreSQL instance, runs the account and tenant HTTP suites, then checks the running API. After a schema change, commit the reviewed SQL migration with the schema. `db:deploy` applies committed migrations and `db:status` reports migration state.
+`check` runs formatting, lint, TypeScript checks, tests and both builds. CI migrates its isolated PostgreSQL instance, runs the account, organization and customer HTTP suites, then checks the running API. After a schema change, commit the reviewed SQL migration with the schema. `db:deploy` applies committed migrations and `db:status` reports migration state.
 
 For the HTTP integration suites on Windows, provision a scratch database on the dedicated Relavix cluster. Use a separate terminal and substitute the URL-encoded password. The suites create synthetic accounts and organizations in that database.
 
@@ -78,4 +86,4 @@ npm.cmd run check
 
 Without `RELAVIX_INTEGRATION_DATABASE_URL`, the PostgreSQL-backed suites are skipped. They accept only the named loopback integration or CI databases. Use the application setup terminal to run the normal local environment.
 
-See the architecture records for the [stack](docs/architecture/ADR-001-stack.md) and [sessions and tenancy](docs/architecture/ADR-002-sessions-and-tenancy.md).
+See the architecture records for the [stack](docs/architecture/ADR-001-stack.md), [sessions and tenancy](docs/architecture/ADR-002-sessions-and-tenancy.md) and [customer record ownership and retention](docs/architecture/ADR-003-customer-records.md).
