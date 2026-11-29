@@ -1,6 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router';
+import { AccountPage, RequireSession } from './access';
+import { ProfilePage } from './account';
+import { InviteAcceptance } from './invite-acceptance';
+import { InvitationsPage } from './invitations';
+import { OrganizationRoute, activeMembership } from './organization-scope';
+import { OrganizationSettings } from './organization-settings';
+import { OrganizationSwitcher } from './organization-switcher';
 import { getReadiness } from './readiness';
+import { canManageTeam } from './roles';
+import { useSession } from './session';
+import { roleLabels, signOut } from './session-api';
+import { TeamPage } from './team';
 
 function SystemStatus() {
   const readiness = useQuery({
@@ -41,21 +53,107 @@ function SystemStatus() {
   );
 }
 
-export function App() {
+function Overview() {
+  const { session } = useSession();
+  const active = activeMembership(session);
+
   return (
     <>
-      <a className="skip-link" href="#main-content">
+      <h1>Overview</h1>
+      <div className="panel">
+        {active ? (
+          <dl>
+            <dt>Organization</dt>
+            <dd>{active.organizationName}</dd>
+            <dt>Your role</dt>
+            <dd>{roleLabels[active.role]}</dd>
+          </dl>
+        ) : (
+          <p>
+            You have no active organization. Open an invitation link to join an
+            organization.
+          </p>
+        )}
+        <Link to="/status">View system status</Link>
+      </div>
+    </>
+  );
+}
+
+function SignOutButton() {
+  const { changeSession, changing } = useSession();
+  const [error, setError] = useState('');
+
+  async function exit() {
+    setError('');
+    try {
+      await changeSession(signOut);
+    } catch {
+      setError('Could not sign out. Try again.');
+    }
+  }
+
+  return (
+    <div className="sign-out">
+      <button type="button" disabled={changing} onClick={() => void exit()}>
+        Sign out
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
+export function App() {
+  const { session } = useSession();
+  const active = activeMembership(session);
+
+  return (
+    <>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
         Skip to main content
       </a>
       <header className="site-header">
         <div className="header-inner">
           <strong className="product-name">Relavix CRM</strong>
           <nav aria-label="Main navigation">
-            <NavLink to="/" end>
-              Overview
-            </NavLink>
+            {session && (
+              <>
+                <NavLink to="/" end>
+                  Overview
+                </NavLink>
+                {active && (
+                  <NavLink to="/organization">Organization settings</NavLink>
+                )}
+                {active && canManageTeam(active.role) && (
+                  <>
+                    <NavLink to="/team">Team</NavLink>
+                    <NavLink to="/invitations">Invitations</NavLink>
+                  </>
+                )}
+                <NavLink to="/profile">Profile</NavLink>
+              </>
+            )}
             <NavLink to="/status">System status</NavLink>
+            {session === null && (
+              <>
+                <NavLink to="/login">Sign in</NavLink>
+                <NavLink to="/signup">Create account</NavLink>
+              </>
+            )}
           </nav>
+          {session && (
+            <>
+              <OrganizationSwitcher key={session.user.id} />
+              <SignOutButton key={`signout-${session.user.id}`} />
+            </>
+          )}
         </div>
       </header>
       <main id="main-content" className="content" tabIndex={-1}>
@@ -63,16 +161,47 @@ export function App() {
           <Route
             index
             element={
-              <>
-                <h1>Overview</h1>
-                <div className="panel">
-                  <p>No CRM records are available.</p>
-                  <Link to="/status">View system status</Link>
-                </div>
-              </>
+              <RequireSession>
+                <Overview />
+              </RequireSession>
+            }
+          />
+          <Route path="login" element={<AccountPage mode="login" />} />
+          <Route path="signup" element={<AccountPage mode="signup" />} />
+          <Route
+            path="profile"
+            element={
+              <RequireSession>
+                <ProfilePage />
+              </RequireSession>
             }
           />
           <Route path="status" element={<SystemStatus />} />
+          <Route path="invite" element={<InviteAcceptance />} />
+          <Route
+            path="organization"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={OrganizationSettings} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="team"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={TeamPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="invitations"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={InvitationsPage} />
+              </RequireSession>
+            }
+          />
           <Route
             path="*"
             element={
