@@ -11,17 +11,20 @@ import { organizationPageSize } from './organizations-api';
 
 export function useOrganizationPage<T extends { id: string }>(
   scope: OrganizationScope,
-  resource: 'team' | 'invitations',
+  resource: Parameters<typeof organizationKey>[1],
   load: (
     organizationId: string,
     after: string | null,
     signal: AbortSignal,
   ) => Promise<T[]>,
+  filters?: object,
 ) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const client = useQueryClient();
   const request = useOrganizationRequest();
-  const key = organizationKey(scope, resource);
+  const key = filters
+    ? [...organizationKey(scope, resource), filters]
+    : organizationKey(scope, resource);
   const after = cursors.at(-1) ?? null;
   const query = useQuery({
     queryKey: [...key, after],

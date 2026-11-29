@@ -31,16 +31,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     previous: SessionView | null | undefined,
     next: SessionView | null,
   ) {
-    const previousRole = previous?.memberships.find(
+    const previousMembership = previous?.memberships.find(
       ({ organizationId }) => organizationId === previous.activeOrganizationId,
-    )?.role;
-    const nextRole = next?.memberships.find(
+    );
+    const nextMembership = next?.memberships.find(
       ({ organizationId }) => organizationId === next.activeOrganizationId,
-    )?.role;
+    );
     if (
       previous?.user.id !== next?.user.id ||
       previous?.activeOrganizationId !== next?.activeOrganizationId ||
-      previousRole !== nextRole
+      previousMembership?.membershipId !== nextMembership?.membershipId ||
+      previousMembership?.role !== nextMembership?.role
     ) {
       queryClient.removeQueries({ queryKey: organizationKey });
     }

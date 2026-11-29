@@ -3,6 +3,7 @@ import { ApiError, apiRequest } from './api';
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 
 export type Membership = {
+  membershipId: string;
   organizationId: string;
   organizationName: string;
   role: Role;

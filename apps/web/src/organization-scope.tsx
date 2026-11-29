@@ -1,11 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { type ComponentType } from 'react';
 import { ApiError } from './api';
+import { type CustomerKind } from './customer-api';
 import { useSession } from './session';
 import { type Membership, type SessionView } from './session-api';
 
 export type OrganizationScope = { userId: string; membership: Membership };
-type Resource = 'details' | 'team' | 'invitations';
+type Resource =
+  | 'details'
+  | 'team'
+  | 'invitations'
+  | 'customer-assignees'
+  | 'company-picker'
+  | CustomerKind;
 
 export function activeMembership(session: SessionView | null | undefined) {
   return session?.memberships.find(
@@ -33,7 +40,7 @@ export function OrganizationRoute({
 
   return (
     <Page
-      key={`${session.user.id}/${membership.organizationId}/${membership.role}`}
+      key={`${session.user.id}/${membership.organizationId}/${membership.membershipId}/${membership.role}`}
       scope={{ userId: session.user.id, membership }}
     />
   );
@@ -47,6 +54,7 @@ export function organizationKey(
     'organization',
     userId,
     membership.organizationId,
+    membership.membershipId,
     membership.role,
     resource,
   ] as const;
