@@ -54,6 +54,7 @@ model Membership {
   @@unique([organizationId, userId])
   @@index([userId, organizationId])
   @@index([organizationId, role])
+  @@index([organizationId, createdAt, id])
   @@map("memberships")
 }
 
@@ -91,5 +92,6 @@ model Invitation {
 
   @@index([organizationId, email])
   @@index([organizationId, createdAt])
+  @@index([organizationId, createdAt, id])
   @@map("invitations")
 }
