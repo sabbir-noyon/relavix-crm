@@ -14,6 +14,8 @@ test('service health and OpenAPI routes over HTTP', async (context) => {
       AppModule.configure({
         databaseUrl: 'postgresql://127.0.0.1/relavix_crm_test',
         port: 0,
+        appOrigin: 'http://127.0.0.1:43100',
+        cookieSecure: false,
       }),
     ],
   })

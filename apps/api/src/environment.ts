@@ -3,10 +3,13 @@ import { config } from 'dotenv';
 
 export const API_HOST = '127.0.0.1';
 export const API_ENVIRONMENT = Symbol('API_ENVIRONMENT');
+export const LOCAL_APP_ORIGIN = 'http://127.0.0.1:43100';
 
 export interface ApiEnvironment {
   databaseUrl: string;
   port: number;
+  appOrigin: string;
+  cookieSecure: boolean;
 }
 
 export function validateEnvironment(env: NodeJS.ProcessEnv): ApiEnvironment {
@@ -31,7 +34,24 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): ApiEnvironment {
     throw new Error('API_PORT must be an integer between 1 and 65535.');
   }
 
-  return { databaseUrl, port };
+  const appOrigin = env.APP_ORIGIN ?? LOCAL_APP_ORIGIN;
+  const origin = URL.parse(appOrigin);
+  const loopbackOrigins = ['127.0.0.1', 'localhost', '[::1]'];
+  const cookieSecure = origin?.protocol === 'https:';
+  if (
+    !origin ||
+    origin.origin !== appOrigin ||
+    (!cookieSecure &&
+      (origin.protocol !== 'http:' ||
+        !loopbackOrigins.includes(origin.hostname) ||
+        env.NODE_ENV === 'production'))
+  ) {
+    throw new Error(
+      'APP_ORIGIN must be an exact HTTPS origin or a development loopback HTTP origin.',
+    );
+  }
+
+  return { databaseUrl, port, appOrigin, cookieSecure };
 }
 
 export function loadEnvironment(): ApiEnvironment {

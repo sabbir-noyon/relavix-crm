@@ -8,7 +8,43 @@ test('accepts a PostgreSQL URL and defaults to the project API port', () => {
   assert.deepEqual(validateEnvironment({ DATABASE_URL: databaseUrl }), {
     databaseUrl,
     port: 43101,
+    appOrigin: 'http://127.0.0.1:43100',
+    cookieSecure: false,
   });
+});
+
+test('uses secure cookies for an HTTPS browser origin', () => {
+  const env = validateEnvironment({
+    DATABASE_URL: databaseUrl,
+    APP_ORIGIN: 'https://crm.example.com',
+    NODE_ENV: 'production',
+  });
+  assert.equal(env.appOrigin, 'https://crm.example.com');
+  assert.equal(env.cookieSecure, true);
+});
+
+test('enforces a canonical browser origin and HTTPS in production', () => {
+  for (const origin of [
+    '*',
+    'https://crm.example.com/',
+    'https://crm.example.com/app',
+    'http://crm.example.com',
+    'https://name@crm.example.com',
+  ]) {
+    assert.throws(
+      () =>
+        validateEnvironment({ DATABASE_URL: databaseUrl, APP_ORIGIN: origin }),
+      /APP_ORIGIN/,
+    );
+  }
+  assert.throws(
+    () =>
+      validateEnvironment({
+        DATABASE_URL: databaseUrl,
+        NODE_ENV: 'production',
+      }),
+    /APP_ORIGIN/,
+  );
 });
 
 test('accepts an explicit API port', () => {
