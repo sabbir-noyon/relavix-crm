@@ -18,6 +18,7 @@ import {
   readSignup,
 } from './auth-input.js';
 import { AuthService } from './auth.service.js';
+import { CredentialAttemptsService } from './credential-attempts.service.js';
 import { SessionGuard, type AuthenticatedRequest } from './session.guard.js';
 import { SessionService, type SessionView } from './session.service.js';
 
@@ -26,6 +27,8 @@ export class AuthController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(CredentialAttemptsService)
+    private readonly attempts: CredentialAttemptsService,
   ) {}
 
   @Post('signup')
@@ -34,8 +37,10 @@ export class AuthController {
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<SessionView> {
+    const input = readSignup(body);
+    this.attempts.consume(request.socket.remoteAddress, input.email);
     const { token, view } = await this.auth.signup(
-      readSignup(body),
+      input,
       this.sessions.readToken(request.headers.cookie),
     );
     response.setHeader('Set-Cookie', this.sessions.cookie(token));
@@ -49,8 +54,10 @@ export class AuthController {
     @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: ServerResponse,
   ): Promise<SessionView> {
+    const input = readLogin(body);
+    this.attempts.consume(request.socket.remoteAddress, input.email);
     const { token, view } = await this.auth.login(
-      readLogin(body),
+      input,
       this.sessions.readToken(request.headers.cookie),
     );
     response.setHeader('Set-Cookie', this.sessions.cookie(token));
