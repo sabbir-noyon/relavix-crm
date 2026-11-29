@@ -6,6 +6,6 @@ import { API_HOST, loadEnvironment } from './environment.js';
 
 const environment = loadEnvironment();
 const app = await NestFactory.create(AppModule.configure(environment));
-configureApp(app);
+configureApp(app, environment);
 app.enableShutdownHooks();
 await app.listen(environment.port, API_HOST);

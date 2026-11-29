@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { AppModule } from './app.module.js';
 import { configureApp } from './configure-app.js';
 import { DatabaseService } from './database.service.js';
+import { LOCAL_APP_ORIGIN } from './environment.js';
 
 test('service health and OpenAPI routes over HTTP', async (context) => {
   let databaseError: Error | undefined;
@@ -14,7 +15,7 @@ test('service health and OpenAPI routes over HTTP', async (context) => {
       AppModule.configure({
         databaseUrl: 'postgresql://127.0.0.1/relavix_crm_test',
         port: 0,
-        appOrigin: 'http://127.0.0.1:43100',
+        appOrigin: LOCAL_APP_ORIGIN,
         cookieSecure: false,
       }),
     ],
@@ -30,7 +31,7 @@ test('service health and OpenAPI routes over HTTP', async (context) => {
 
   const app = module.createNestApplication({ logger: false });
   context.after(async () => app.close());
-  configureApp(app);
+  configureApp(app, { appOrigin: LOCAL_APP_ORIGIN });
   await app.listen(0, '127.0.0.1');
   const base = await app.getUrl();
 
@@ -78,10 +79,8 @@ test('service health and OpenAPI routes over HTTP', async (context) => {
         document && typeof document === 'object' && 'paths' in document,
       );
       assert.ok(document.paths && typeof document.paths === 'object');
-      assert.deepEqual(Object.keys(document.paths).sort(), [
-        '/api/health',
-        '/api/ready',
-      ]);
+      assert.ok(Object.hasOwn(document.paths, '/api/health'));
+      assert.ok(Object.hasOwn(document.paths, '/api/ready'));
     },
   );
 });

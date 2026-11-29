@@ -1,8 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { ApiEnvironment } from './environment.js';
+import { protectBrowserRequests } from './request-security.js';
 
-export function configureApp(app: INestApplication): void {
+export function configureApp(
+  app: INestApplication,
+  environment: Pick<ApiEnvironment, 'appOrigin'>,
+): void {
   app.setGlobalPrefix('api');
+  app.use('/api', protectBrowserRequests(environment.appOrigin));
 
   const specification = new DocumentBuilder()
     .setTitle('Relavix CRM API')
