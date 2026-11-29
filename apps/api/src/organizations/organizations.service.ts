@@ -9,7 +9,7 @@ import {
   requireRoleManagement,
 } from './organization-policy.js';
 
-const rosterLimit = 200;
+const rosterLimit = 50;
 
 @Injectable()
 export class OrganizationsService {
@@ -43,14 +43,31 @@ export class OrganizationsService {
     );
   }
 
-  async listMembers(organizationId: string, userId: string) {
+  async listMembers(organizationId: string, userId: string, after?: string) {
     return this.access.read(
       organizationId,
       userId,
       async (transaction, actor) => {
         requireManager(actor.role);
+        const anchor = after
+          ? await transaction.membership.findUnique({
+              where: { id: after, organizationId },
+              select: { id: true, createdAt: true },
+            })
+          : null;
+        if (after && !anchor) {
+          throw new NotFoundException('Membership cursor not found');
+        }
         const memberships = await transaction.membership.findMany({
-          where: { organizationId },
+          where: {
+            organizationId,
+            ...(anchor && {
+              OR: [
+                { createdAt: { gt: anchor.createdAt } },
+                { createdAt: anchor.createdAt, id: { gt: anchor.id } },
+              ],
+            }),
+          },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           take: rosterLimit,
           select: {

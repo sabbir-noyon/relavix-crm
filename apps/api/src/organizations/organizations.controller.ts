@@ -10,10 +10,11 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { normalizeOrganizationName } from '../auth/auth-input.js';
 import {
   SessionGuard,
@@ -55,11 +56,22 @@ export class OrganizationsController {
 
   @Get('members')
   @Header('Cache-Control', 'no-store')
+  @ApiQuery({
+    name: 'after',
+    required: false,
+    schema: { type: 'string', format: 'uuid' },
+    description: 'Last membership ID from the previous page.',
+  })
   listMembers(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Req() request: AuthenticatedRequest,
+    @Query('after', new ParseUUIDPipe({ optional: true })) after?: string,
   ) {
-    return this.organizations.listMembers(organizationId, request.auth.userId);
+    return this.organizations.listMembers(
+      organizationId,
+      request.auth.userId,
+      after,
+    );
   }
 
   @Patch('members/:membershipId')

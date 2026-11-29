@@ -14,7 +14,7 @@ import {
   requireRoleManagement,
 } from './organization-policy.js';
 
-const invitationListLimit = 200;
+const invitationListLimit = 50;
 const invitationLifetime = 48 * 60 * 60 * 1000;
 const invitationTokenPattern = /^[A-Za-z0-9_-]{43}$/u;
 
@@ -29,14 +29,31 @@ export class InvitationsService {
     @Inject(OrganizationAccess) private readonly access: OrganizationAccess,
   ) {}
 
-  async list(organizationId: string, userId: string) {
+  async list(organizationId: string, userId: string, after?: string) {
     return this.access.read(
       organizationId,
       userId,
       async (transaction, actor) => {
         requireManager(actor.role);
+        const anchor = after
+          ? await transaction.invitation.findUnique({
+              where: { id: after, organizationId },
+              select: { id: true, createdAt: true },
+            })
+          : null;
+        if (after && !anchor) {
+          throw new NotFoundException('Invitation cursor not found');
+        }
         return transaction.invitation.findMany({
-          where: { organizationId },
+          where: {
+            organizationId,
+            ...(anchor && {
+              OR: [
+                { createdAt: { lt: anchor.createdAt } },
+                { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+              ],
+            }),
+          },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: invitationListLimit,
           select: {

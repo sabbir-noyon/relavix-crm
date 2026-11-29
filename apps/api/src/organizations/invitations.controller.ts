@@ -9,10 +9,11 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { normalizeEmail } from '../auth/auth-input.js';
 import {
   SessionGuard,
@@ -32,11 +33,18 @@ export class InvitationsController {
 
   @Get('organizations/:organizationId/invitations')
   @Header('Cache-Control', 'no-store')
+  @ApiQuery({
+    name: 'after',
+    required: false,
+    schema: { type: 'string', format: 'uuid' },
+    description: 'Last invitation ID from the previous page.',
+  })
   list(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Req() request: AuthenticatedRequest,
+    @Query('after', new ParseUUIDPipe({ optional: true })) after?: string,
   ) {
-    return this.invitations.list(organizationId, request.auth.userId);
+    return this.invitations.list(organizationId, request.auth.userId, after);
   }
 
   @Post('organizations/:organizationId/invitations')
