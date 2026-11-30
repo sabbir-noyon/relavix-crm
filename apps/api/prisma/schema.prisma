@@ -20,6 +20,11 @@ model Organization {
   contacts           Contact[]
   leads              Lead[]
   customerActivities CustomerActivity[]
+  pipeline           Pipeline?
+  deals              Deal[]
+  tasks              Task[]
+  notes              Note[]
+  salesActivities    SalesActivity[]
 
   @@map("organizations")
 }
@@ -43,6 +48,8 @@ model User {
   sentInvitations     Invitation[]       @relation("InvitationCreator")
   acceptedInvitations Invitation[]       @relation("InvitationAcceptor")
   customerActivities  CustomerActivity[]
+  authoredNotes       Note[]
+  salesActivities     SalesActivity[]
 
   @@map("users")
 }
@@ -58,6 +65,9 @@ model Membership {
   companies      Company[]
   contacts       Contact[]
   leads          Lead[]
+  deals          Deal[]
+  tasks          Task[]
+  notes          Note[]
 
   @@unique([organizationId, userId])
   @@unique([organizationId, id])
@@ -117,6 +127,9 @@ model Company {
   website        String?   @db.VarChar(2048)
   contacts       Contact[]
   leads          Lead[]
+  deals          Deal[]
+  tasks          Task[]
+  workNotes      Note[]
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   assignee     Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
@@ -139,6 +152,9 @@ model Contact {
   email          String?   @db.VarChar(254)
   companyId      String?   @map("company_id") @db.Uuid
   company        Company?  @relation(fields: [organizationId, companyId], references: [organizationId, id], onDelete: Restrict)
+  deals          Deal[]
+  tasks          Task[]
+  workNotes      Note[]
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   assignee     Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
@@ -165,6 +181,8 @@ model Lead {
   source         String?      @db.VarChar(100)
   notes          String?      @db.VarChar(4000)
   status         LeadStatus   @default(NEW)
+  tasks          Task[]
+  workNotes      Note[]
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   assignee       Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
 
@@ -198,4 +216,176 @@ model CustomerActivity {
 
   @@index([organizationId, entityType, entityId, createdAt])
   @@map("customer_activities")
+}
+
+model Pipeline {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @unique @map("organization_id") @db.Uuid
+  name           String          @db.VarChar(160)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  stages         PipelineStage[]
+
+  @@unique([organizationId, id])
+  @@map("pipelines")
+}
+
+enum PipelineStageKind {
+  OPEN
+  WON
+  LOST
+
+  @@map("pipeline_stage_kind")
+}
+
+model PipelineStage {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  pipelineId     String            @map("pipeline_id") @db.Uuid
+  name           String            @db.VarChar(80)
+  position       Int
+  kind           PipelineStageKind
+  pipeline       Pipeline          @relation(fields: [organizationId, pipelineId], references: [organizationId, id], onDelete: Restrict)
+  deals          Deal[]
+  fromActivities SalesActivity[]   @relation("ActivityFromStage")
+  toActivities   SalesActivity[]   @relation("ActivityToStage")
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, pipelineId, position])
+  @@map("pipeline_stages")
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+
+  @@map("task_status")
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+
+  @@map("task_priority")
+}
+
+model Deal {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String        @map("organization_id") @db.Uuid
+  title             String        @db.VarChar(160)
+  assigneeId        String?       @map("assignee_id") @db.Uuid
+  archivedAt        DateTime?     @map("archived_at") @db.Timestamptz(3)
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  value             Decimal       @db.Decimal(14, 2)
+  currency          String        @db.VarChar(3)
+  stageId           String        @map("stage_id") @db.Uuid
+  expectedCloseDate DateTime?     @map("expected_close_date") @db.Date
+  stage             PipelineStage @relation(fields: [organizationId, stageId], references: [organizationId, id], onDelete: Restrict)
+  tasks             Task[]
+  notes             Note[]
+  contactId         String?       @map("contact_id") @db.Uuid
+  companyId         String?       @map("company_id") @db.Uuid
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee          Membership?   @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+  contact           Contact?      @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: Restrict)
+  company           Company?      @relation(fields: [organizationId, companyId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, createdAt, id])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, contactId])
+  @@index([organizationId, companyId])
+  @@index([organizationId, stageId, archivedAt, createdAt, id])
+  @@index([organizationId, currency])
+  @@map("deals")
+}
+
+model Task {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  title          String       @db.VarChar(160)
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(3)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  description    String?      @db.VarChar(4000)
+  status         TaskStatus   @default(OPEN)
+  priority       TaskPriority @default(NORMAL)
+  dueDate        DateTime?    @map("due_date") @db.Date
+  leadId         String?      @map("lead_id") @db.Uuid
+  contactId      String?      @map("contact_id") @db.Uuid
+  companyId      String?      @map("company_id") @db.Uuid
+  dealId         String?      @map("deal_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee       Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+  lead           Lead?        @relation(fields: [organizationId, leadId], references: [organizationId, id], onDelete: Restrict)
+  contact        Contact?     @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: Restrict)
+  company        Company?     @relation(fields: [organizationId, companyId], references: [organizationId, id], onDelete: Restrict)
+  deal           Deal?        @relation(fields: [organizationId, dealId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, createdAt, id])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, leadId])
+  @@index([organizationId, contactId])
+  @@index([organizationId, companyId])
+  @@index([organizationId, dealId])
+  @@index([organizationId, status, priority, archivedAt, createdAt, id])
+  @@index([organizationId, dueDate])
+  @@map("tasks")
+}
+
+model Note {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  title          String       @db.VarChar(160)
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(3)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  body           String       @db.VarChar(10000)
+  authorId       String       @map("author_id") @db.Uuid
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  leadId         String?      @map("lead_id") @db.Uuid
+  contactId      String?      @map("contact_id") @db.Uuid
+  companyId      String?      @map("company_id") @db.Uuid
+  dealId         String?      @map("deal_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  assignee       Membership?  @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+  lead           Lead?        @relation(fields: [organizationId, leadId], references: [organizationId, id], onDelete: Restrict)
+  contact        Contact?     @relation(fields: [organizationId, contactId], references: [organizationId, id], onDelete: Restrict)
+  company        Company?     @relation(fields: [organizationId, companyId], references: [organizationId, id], onDelete: Restrict)
+  deal           Deal?        @relation(fields: [organizationId, dealId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, createdAt, id])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, leadId])
+  @@index([organizationId, contactId])
+  @@index([organizationId, companyId])
+  @@index([organizationId, dealId])
+  @@map("notes")
+}
+
+model SalesActivity {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  actorId        String         @map("actor_id") @db.Uuid
+  entityType     String         @map("entity_type") @db.VarChar(20)
+  entityId       String         @map("entity_id") @db.Uuid
+  action         String         @db.VarChar(20)
+  fromStageId    String?        @map("from_stage_id") @db.Uuid
+  toStageId      String?        @map("to_stage_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor          User           @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  fromStage      PipelineStage? @relation("ActivityFromStage", fields: [organizationId, fromStageId], references: [organizationId, id], onDelete: Restrict)
+  toStage        PipelineStage? @relation("ActivityToStage", fields: [organizationId, toStageId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, entityType, entityId, createdAt])
+  @@map("sales_activities")
 }
