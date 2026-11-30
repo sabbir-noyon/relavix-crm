@@ -134,6 +134,13 @@ export class OrganizationsService {
         await transaction.company.updateMany(assignments);
         await transaction.contact.updateMany(assignments);
         await transaction.lead.updateMany(assignments);
+        const versionedAssignments = {
+          where: assignments.where,
+          data: { assigneeId: null, version: { increment: 1 } },
+        };
+        await transaction.deal.updateMany(versionedAssignments);
+        await transaction.task.updateMany(versionedAssignments);
+        await transaction.note.updateMany(versionedAssignments);
         await transaction.membership.delete({
           where: { id: target.id, organizationId },
         });
