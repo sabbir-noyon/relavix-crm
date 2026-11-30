@@ -6,10 +6,17 @@ import type { ApiEnvironment } from './environment.js';
 import { HealthController } from './health.controller.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { WorkModule } from './work/work.module.js';
+import { SalesModule } from './sales/sales.module.js';
 
 @Module({
   controllers: [HealthController],
-  imports: [AuthModule, OrganizationsModule, CustomersModule, WorkModule],
+  imports: [
+    AuthModule,
+    OrganizationsModule,
+    CustomersModule,
+    WorkModule,
+    SalesModule,
+  ],
 })
 export class AppModule {
   static configure(environment: ApiEnvironment): DynamicModule {
