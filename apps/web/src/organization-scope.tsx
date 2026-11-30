@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type ComponentType } from 'react';
 import { ApiError } from './api';
 import { type CustomerKind } from './customer-api';
+import { type SalesKind } from './sales-api';
 import { useSession } from './session';
 import { type Membership, type SessionView } from './session-api';
 
@@ -12,6 +13,9 @@ type Resource =
   | 'invitations'
   | 'customer-assignees'
   | 'company-picker'
+  | 'sales-related-picker'
+  | 'pipeline'
+  | SalesKind
   | CustomerKind;
 
 export function activeMembership(session: SessionView | null | undefined) {
