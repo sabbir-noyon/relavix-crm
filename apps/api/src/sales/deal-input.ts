@@ -44,11 +44,25 @@ export interface DealQuery {
   assigneeId?: string;
 }
 
-const fields = ['title', 'value', 'currency', 'assigneeId', 'contactId', 'companyId', 'expectedCloseDate'];
+const fields = [
+  'title',
+  'value',
+  'currency',
+  'assigneeId',
+  'contactId',
+  'companyId',
+  'expectedCloseDate',
+];
 
 function readText(value: unknown, field: string): string {
-  if (typeof value !== 'string' || controls.test(value) || value.trim().length > dealTextLimit) {
-    throw new BadRequestException(`${field} must be text of up to ${dealTextLimit} characters.`);
+  if (
+    typeof value !== 'string' ||
+    controls.test(value) ||
+    value.trim().length > dealTextLimit
+  ) {
+    throw new BadRequestException(
+      `${field} must be text of up to ${dealTextLimit} characters.`,
+    );
   }
   return value.trim();
 }
@@ -60,9 +74,17 @@ export function readCurrency(value: unknown): DealCurrency {
 }
 
 export function readMoney(value: unknown, currency?: DealCurrency): string {
-  if (typeof value !== 'string' || !(currency === 'JPY' ? jpyDecimal : decimal).test(value)) {
-    const fraction = currency === 'JPY' ? ' and no fractional digits' : ' and up to 2 fractional digits';
-    throw new BadRequestException(`Value must be nonnegative decimal text with up to 12 integral digits${fraction}.`);
+  if (
+    typeof value !== 'string' ||
+    !(currency === 'JPY' ? jpyDecimal : decimal).test(value)
+  ) {
+    const fraction =
+      currency === 'JPY'
+        ? ' and no fractional digits'
+        : ' and up to 2 fractional digits';
+    throw new BadRequestException(
+      `Value must be nonnegative decimal text with up to 12 integral digits${fraction}.`,
+    );
   }
   return value;
 }
@@ -78,12 +100,19 @@ function parseFields(body: Record<string, unknown>): DealFields {
     if (!input.title) throw new BadRequestException('Title is required.');
   }
   if (body.currency !== undefined) input.currency = readCurrency(body.currency);
-  if (body.value !== undefined) input.value = readMoney(body.value, input.currency);
-  if (body.assigneeId !== undefined) input.assigneeId = nullableId(body.assigneeId, 'Assignee ID');
-  if (body.companyId !== undefined) input.companyId = nullableId(body.companyId, 'Company ID');
-  if (body.contactId !== undefined) input.contactId = nullableId(body.contactId, 'Contact ID');
+  if (body.value !== undefined)
+    input.value = readMoney(body.value, input.currency);
+  if (body.assigneeId !== undefined)
+    input.assigneeId = nullableId(body.assigneeId, 'Assignee ID');
+  if (body.companyId !== undefined)
+    input.companyId = nullableId(body.companyId, 'Company ID');
+  if (body.contactId !== undefined)
+    input.contactId = nullableId(body.contactId, 'Contact ID');
   if (body.expectedCloseDate !== undefined) {
-    input.expectedCloseDate = body.expectedCloseDate === null ? null : readDateOnly(body.expectedCloseDate, 'Expected close date');
+    input.expectedCloseDate =
+      body.expectedCloseDate === null
+        ? null
+        : readDateOnly(body.expectedCloseDate, 'Expected close date');
   }
   return input;
 }
@@ -94,25 +123,43 @@ export function readDealCreate(value: unknown): DealCreate {
   if (!input.title || input.value === undefined || !input.currency) {
     throw new BadRequestException('Title, value and currency are required.');
   }
-  return { ...input, title: input.title, value: input.value, currency: input.currency, stageId: readCustomerId(body.stageId, 'Stage ID') };
+  return {
+    ...input,
+    title: input.title,
+    value: input.value,
+    currency: input.currency,
+    stageId: readCustomerId(body.stageId, 'Stage ID'),
+  };
 }
 
 export function readDealPatch(value: unknown): DealPatch {
   const body = readSalesObject(value, [...fields, 'version'], 'Deal data');
   const changes = parseFields(body);
   const version = readVersion(body.version);
-  if (!Object.keys(changes).length) throw new BadRequestException('Provide at least one deal field.');
+  if (!Object.keys(changes).length)
+    throw new BadRequestException('Provide at least one deal field.');
   return { version, changes };
 }
 
 export function readDealStage(value: unknown) {
   const body = readSalesObject(value, ['stageId', 'version'], 'Stage data');
-  return { stageId: readCustomerId(body.stageId, 'Stage ID'), version: readVersion(body.version) };
+  return {
+    stageId: readCustomerId(body.stageId, 'Stage ID'),
+    version: readVersion(body.version),
+  };
 }
 
 export function readDealQuery(value: unknown): DealQuery {
-  const query = readSalesObject(value, ['q', 'after', 'archived', 'stageId', 'status', 'currency', 'assigneeId'], 'Deal filters');
-  if (query.archived !== undefined && query.archived !== 'true' && query.archived !== 'false') {
+  const query = readSalesObject(
+    value,
+    ['q', 'after', 'archived', 'stageId', 'status', 'currency', 'assigneeId'],
+    'Deal filters',
+  );
+  if (
+    query.archived !== undefined &&
+    query.archived !== 'true' &&
+    query.archived !== 'false'
+  ) {
     throw new BadRequestException('archived must be true or false.');
   }
   const result: DealQuery = { archived: query.archived === 'true' };
@@ -120,10 +167,14 @@ export function readDealQuery(value: unknown): DealQuery {
     const q = readText(query.q, 'Search');
     if (q) result.q = q;
   }
-  if (query.after !== undefined) result.after = readCustomerId(query.after, 'Cursor');
-  if (query.stageId !== undefined) result.stageId = readCustomerId(query.stageId, 'Stage ID');
-  if (query.assigneeId !== undefined) result.assigneeId = readCustomerId(query.assigneeId, 'Assignee ID');
-  if (query.currency !== undefined) result.currency = readCurrency(query.currency);
+  if (query.after !== undefined)
+    result.after = readCustomerId(query.after, 'Cursor');
+  if (query.stageId !== undefined)
+    result.stageId = readCustomerId(query.stageId, 'Stage ID');
+  if (query.assigneeId !== undefined)
+    result.assigneeId = readCustomerId(query.assigneeId, 'Assignee ID');
+  if (query.currency !== undefined)
+    result.currency = readCurrency(query.currency);
   if (query.status !== undefined) {
     const status = stageKinds.find((kind) => kind === query.status);
     if (!status) throw new BadRequestException('Choose a valid deal status.');

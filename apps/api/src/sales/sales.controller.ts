@@ -27,6 +27,16 @@ import {
 import { DealsService } from './deals.service.js';
 import { PipelineService } from './pipeline.service.js';
 import { readArchiveVersion, readRestoreVersion } from './sales-input.js';
+import {
+  ApiDealArchive,
+  ApiDealCreate,
+  ApiDealList,
+  ApiDealMove,
+  ApiDealRecord,
+  ApiDealRestore,
+  ApiDealUpdate,
+  ApiSalesPipeline,
+} from './sales-openapi.js';
 
 function readOrganizationId(value: unknown) {
   return readCustomerId(value, 'Organization ID');
@@ -53,6 +63,7 @@ export class SalesController {
   ) {}
 
   @Get('pipeline')
+  @ApiSalesPipeline()
   getPipeline(
     @Param('organizationId') organizationId: string,
     @Req() request: AuthenticatedRequest,
@@ -64,6 +75,7 @@ export class SalesController {
   }
 
   @Get('deals')
+  @ApiDealList()
   listDeals(
     @Param('organizationId') organizationId: string,
     @Query() query: unknown,
@@ -77,6 +89,7 @@ export class SalesController {
   }
 
   @Post('deals')
+  @ApiDealCreate()
   createDeal(
     @Param('organizationId') organizationId: string,
     @Body() body: unknown,
@@ -90,6 +103,7 @@ export class SalesController {
   }
 
   @Get('deals/:id')
+  @ApiDealRecord()
   getDeal(
     @Param('organizationId') organizationId: string,
     @Param('id') id: string,
@@ -99,6 +113,7 @@ export class SalesController {
   }
 
   @Patch('deals/:id')
+  @ApiDealUpdate()
   updateDeal(
     @Param('organizationId') organizationId: string,
     @Param('id') id: string,
@@ -114,6 +129,7 @@ export class SalesController {
 
   @Post('deals/:id/stage')
   @HttpCode(200)
+  @ApiDealMove()
   moveDeal(
     @Param('organizationId') organizationId: string,
     @Param('id') id: string,
@@ -131,6 +147,7 @@ export class SalesController {
 
   @Delete('deals/:id')
   @HttpCode(204)
+  @ApiDealArchive()
   async archiveDeal(
     @Param('organizationId') organizationId: string,
     @Param('id') id: string,
@@ -147,6 +164,7 @@ export class SalesController {
 
   @Post('deals/:id/restore')
   @HttpCode(200)
+  @ApiDealRestore()
   restoreDeal(
     @Param('organizationId') organizationId: string,
     @Param('id') id: string,
