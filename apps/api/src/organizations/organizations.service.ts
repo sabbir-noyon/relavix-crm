@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { MembershipRole } from '../generated/prisma/enums.js';
+import { appendAuditEvent } from '../history/audit-events.js';
 import { OrganizationAccess } from './organization-access.js';
 import {
   requireManager,
@@ -33,10 +34,19 @@ export class OrganizationsService {
       userId,
       async (transaction, actor) => {
         requireOwner(actor.role);
+        if (actor.organization.name === name) {
+          return { ...actor.organization, role: actor.role };
+        }
         const organization = await transaction.organization.update({
           where: { id: organizationId },
           data: { name },
           select: { id: true, name: true },
+        });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: organizationId,
+          action: 'ORGANIZATION_RENAMED',
         });
         return { ...organization, role: actor.role };
       },
@@ -103,9 +113,18 @@ export class OrganizationsService {
         );
         requireRoleManagement(actor.role, target.role);
         requireRoleManagement(actor.role, role);
+        if (target.role === role) return;
         await transaction.membership.update({
           where: { id: target.id, organizationId },
           data: { role },
+        });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: target.id,
+          action: 'MEMBERSHIP_ROLE_CHANGED',
+          previousRole: target.role,
+          newRole: role,
         });
       },
     );
@@ -131,16 +150,16 @@ export class OrganizationsService {
           where: { organizationId, assigneeId: target.id },
           data: { assigneeId: null },
         };
-        await transaction.company.updateMany(assignments);
-        await transaction.contact.updateMany(assignments);
-        await transaction.lead.updateMany(assignments);
+        const companies = await transaction.company.updateMany(assignments);
+        const contacts = await transaction.contact.updateMany(assignments);
+        const leads = await transaction.lead.updateMany(assignments);
         const versionedAssignments = {
           where: assignments.where,
           data: { assigneeId: null, version: { increment: 1 } },
         };
-        await transaction.deal.updateMany(versionedAssignments);
-        await transaction.task.updateMany(versionedAssignments);
-        await transaction.note.updateMany(versionedAssignments);
+        const deals = await transaction.deal.updateMany(versionedAssignments);
+        const tasks = await transaction.task.updateMany(versionedAssignments);
+        const notes = await transaction.note.updateMany(versionedAssignments);
         await transaction.membership.delete({
           where: { id: target.id, organizationId },
         });
@@ -150,6 +169,20 @@ export class OrganizationsService {
             activeOrganizationId: organizationId,
           },
           data: { activeOrganizationId: null },
+        });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: target.id,
+          action: 'MEMBERSHIP_REMOVED',
+          previousRole: target.role,
+          clearedAssignments:
+            companies.count +
+            contacts.count +
+            leads.count +
+            deals.count +
+            tasks.count +
+            notes.count,
         });
       },
     );
@@ -178,6 +211,14 @@ export class OrganizationsService {
         await transaction.membership.update({
           where: { id: target.id, organizationId },
           data: { role: 'OWNER' },
+        });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: target.id,
+          action: 'OWNERSHIP_TRANSFERRED',
+          previousRole: target.role,
+          newRole: 'OWNER',
         });
       },
     );

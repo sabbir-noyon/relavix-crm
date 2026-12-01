@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../database.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { appendAuditEvent } from '../history/audit-events.js';
 import type { readLogin, readSignup } from './auth-input.js';
 import { PasswordService } from './password.service.js';
 import {
@@ -60,6 +61,12 @@ export class AuthService {
           memberships: { create: { userId: user.id, role: 'OWNER' } },
         },
         select: { id: true },
+      });
+      await appendAuditEvent(db, {
+        organizationId: organization.id,
+        actorId: user.id,
+        entityId: organization.id,
+        action: 'ORGANIZATION_CREATED',
       });
       const { token, auth } = await this.sessions.issue(
         db,

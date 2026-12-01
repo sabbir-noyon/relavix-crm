@@ -8,6 +8,7 @@ import {
 import { DatabaseService } from '../database.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { MembershipRole } from '../generated/prisma/enums.js';
+import { appendAuditEvent } from '../history/audit-events.js';
 import { lockOrganization, OrganizationAccess } from './organization-access.js';
 import {
   requireManager,
@@ -119,6 +120,13 @@ export class InvitationsService {
           },
           select: { id: true, expiresAt: true },
         });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: invitation.id,
+          action: 'INVITATION_CREATED',
+          newRole: role,
+        });
         return { ...invitation, token };
       },
     );
@@ -151,6 +159,13 @@ export class InvitationsService {
         await transaction.invitation.update({
           where: { id: invitation.id, organizationId },
           data: { revokedAt: new Date() },
+        });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: invitation.id,
+          action: 'INVITATION_REVOKED',
+          previousRole: invitation.role,
         });
       },
     );
@@ -225,6 +240,13 @@ export class InvitationsService {
         await transaction.invitation.update({
           where: { id: invitation.id, organizationId },
           data: { acceptedAt: now, acceptedById: userId },
+        });
+        await appendAuditEvent(transaction, {
+          organizationId,
+          actorId: userId,
+          entityId: invitation.id,
+          action: 'INVITATION_ACCEPTED',
+          newRole: invitation.role,
         });
         return { organizationId };
       },
