@@ -25,6 +25,7 @@ model Organization {
   tasks              Task[]
   notes              Note[]
   salesActivities    SalesActivity[]
+  auditEvents        AuditEvent[]
 
   @@map("organizations")
 }
@@ -50,6 +51,7 @@ model User {
   customerActivities  CustomerActivity[]
   authoredNotes       Note[]
   salesActivities     SalesActivity[]
+  auditEvents         AuditEvent[]
 
   @@map("users")
 }
@@ -214,7 +216,9 @@ model CustomerActivity {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actor          User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
-  @@index([organizationId, entityType, entityId, createdAt])
+  @@index([organizationId, createdAt, id])
+  @@index([organizationId, entityType, createdAt, id], map: "customer_activities_org_type_time_idx")
+  @@index([organizationId, entityType, entityId, createdAt, id], map: "customer_activities_org_record_time_idx")
   @@map("customer_activities")
 }
 
@@ -386,6 +390,38 @@ model SalesActivity {
   fromStage      PipelineStage? @relation("ActivityFromStage", fields: [organizationId, fromStageId], references: [organizationId, id], onDelete: Restrict)
   toStage        PipelineStage? @relation("ActivityToStage", fields: [organizationId, toStageId], references: [organizationId, id], onDelete: Restrict)
 
-  @@index([organizationId, entityType, entityId, createdAt])
+  @@index([organizationId, createdAt, id])
+  @@index([organizationId, entityType, createdAt, id], map: "sales_activities_org_type_time_idx")
+  @@index([organizationId, entityType, entityId, createdAt, id], map: "sales_activities_org_record_time_idx")
   @@map("sales_activities")
+}
+
+enum AuditAction {
+  ORGANIZATION_CREATED
+  ORGANIZATION_RENAMED
+  MEMBERSHIP_ROLE_CHANGED
+  MEMBERSHIP_REMOVED
+  OWNERSHIP_TRANSFERRED
+  INVITATION_CREATED
+  INVITATION_REVOKED
+  INVITATION_ACCEPTED
+
+  @@map("audit_action")
+}
+
+model AuditEvent {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String          @map("organization_id") @db.Uuid
+  actorId            String          @map("actor_id") @db.Uuid
+  action             AuditAction
+  entityId           String          @map("entity_id") @db.Uuid
+  previousRole       MembershipRole? @map("previous_role")
+  newRole            MembershipRole? @map("new_role")
+  clearedAssignments Int?            @map("cleared_assignments")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization       Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor              User            @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt, id])
+  @@map("audit_events")
 }
