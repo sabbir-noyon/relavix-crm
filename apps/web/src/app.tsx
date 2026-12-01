@@ -9,8 +9,10 @@ import { InvitationsPage } from './invitations';
 import { OrganizationRoute, activeMembership } from './organization-scope';
 import { OrganizationSettings } from './organization-settings';
 import { OrganizationSwitcher } from './organization-switcher';
+import { PipelinePage } from './pipeline-board';
 import { getReadiness } from './readiness';
 import { canManageTeam } from './roles';
+import { DealsPage, NotesPage, TasksPage } from './sales-records';
 import { useSession } from './session';
 import { roleLabels, signOut } from './session-api';
 import { TeamPage } from './team';
@@ -134,6 +136,10 @@ export function App() {
                     <NavLink to="/leads">Leads</NavLink>
                     <NavLink to="/contacts">Contacts</NavLink>
                     <NavLink to="/companies">Companies</NavLink>
+                    <NavLink to="/deals">Deals</NavLink>
+                    <NavLink to="/pipeline">Pipeline</NavLink>
+                    <NavLink to="/tasks">Tasks</NavLink>
+                    <NavLink to="/notes">Notes</NavLink>
                     <NavLink to="/organization">Organization settings</NavLink>
                   </>
                 )}
@@ -184,6 +190,38 @@ export function App() {
           />
           <Route path="status" element={<SystemStatus />} />
           <Route path="invite" element={<InviteAcceptance />} />
+          <Route
+            path="deals"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={DealsPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="pipeline"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={PipelinePage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="tasks"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={TasksPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="notes"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={NotesPage} />
+              </RequireSession>
+            }
+          />
           <Route
             path="leads"
             element={
