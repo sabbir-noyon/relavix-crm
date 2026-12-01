@@ -339,3 +339,45 @@ dd {
   margin-block-start: 0;
   overflow-wrap: anywhere;
 }
+
+.report-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+}
+
+.report-sections > .panel {
+  min-width: 0;
+}
+
+.report-sections h2 {
+  margin-block-start: 0;
+}
+
+.report-metrics {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.report-metrics > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.report-metrics dd,
+.event-details dd {
+  margin: 0;
+}
+
+.report-metrics dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.report-sections th[scope='row'] {
+  min-width: 0;
+}
+
+.event-details {
+  margin: 0;
+}

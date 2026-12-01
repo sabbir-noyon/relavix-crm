@@ -4,6 +4,7 @@ import { Link, NavLink, Route, Routes } from 'react-router';
 import { AccountPage, RequireSession } from './access';
 import { ProfilePage } from './account';
 import { CompaniesPage, ContactsPage, LeadsPage } from './customer-records';
+import { ActivityPage, AuditPage } from './history';
 import { InviteAcceptance } from './invite-acceptance';
 import { InvitationsPage } from './invitations';
 import { OrganizationRoute, activeMembership } from './organization-scope';
@@ -11,6 +12,7 @@ import { OrganizationSettings } from './organization-settings';
 import { OrganizationSwitcher } from './organization-switcher';
 import { PipelinePage } from './pipeline-board';
 import { getReadiness } from './readiness';
+import { DashboardSummary, ReportsPage } from './reporting';
 import { canManageTeam } from './roles';
 import { DealsPage, NotesPage, TasksPage } from './sales-records';
 import { useSession } from './session';
@@ -79,6 +81,7 @@ function Overview() {
         )}
         <Link to="/status">View system status</Link>
       </div>
+      {active && <OrganizationRoute page={DashboardSummary} />}
     </>
   );
 }
@@ -140,6 +143,8 @@ export function App() {
                     <NavLink to="/pipeline">Pipeline</NavLink>
                     <NavLink to="/tasks">Tasks</NavLink>
                     <NavLink to="/notes">Notes</NavLink>
+                    <NavLink to="/reports">Reports</NavLink>
+                    <NavLink to="/activity">Activity</NavLink>
                     <NavLink to="/organization">Organization settings</NavLink>
                   </>
                 )}
@@ -147,6 +152,7 @@ export function App() {
                   <>
                     <NavLink to="/team">Team</NavLink>
                     <NavLink to="/invitations">Invitations</NavLink>
+                    <NavLink to="/audit">Audit log</NavLink>
                   </>
                 )}
                 <NavLink to="/profile">Profile</NavLink>
@@ -190,6 +196,30 @@ export function App() {
           />
           <Route path="status" element={<SystemStatus />} />
           <Route path="invite" element={<InviteAcceptance />} />
+          <Route
+            path="reports"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={ReportsPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="activity"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={ActivityPage} />
+              </RequireSession>
+            }
+          />
+          <Route
+            path="audit"
+            element={
+              <RequireSession>
+                <OrganizationRoute page={AuditPage} />
+              </RequireSession>
+            }
+          />
           <Route
             path="deals"
             element={
