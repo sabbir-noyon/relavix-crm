@@ -5,6 +5,7 @@ import { DatabaseModule } from './database.module.js';
 import type { ApiEnvironment } from './environment.js';
 import { HealthController } from './health.controller.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
+import { ReportingModule } from './reporting/reporting.module.js';
 import { WorkModule } from './work/work.module.js';
 import { SalesModule } from './sales/sales.module.js';
 
@@ -13,6 +14,7 @@ import { SalesModule } from './sales/sales.module.js';
   imports: [
     AuthModule,
     OrganizationsModule,
+    ReportingModule,
     CustomersModule,
     WorkModule,
     SalesModule,
