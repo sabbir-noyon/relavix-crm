@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { RecordActivityLink } from './activity-link';
 import { CompanyPicker } from './company-picker';
 import {
   type CustomerAssignee,
@@ -218,10 +219,12 @@ export function CustomerForm({
 
 export function CustomerDetails({
   record,
+  kind,
   assignees,
   close,
 }: {
   record: CustomerRecord;
+  kind: CustomerKind;
   assignees: CustomerAssignee[] | undefined;
   close: () => void;
 }) {
@@ -272,9 +275,12 @@ export function CustomerDetails({
           </div>
         )}
       </dl>
-      <button type="button" onClick={close}>
-        Close details
-      </button>
+      <div className="record-actions">
+        <RecordActivityLink kind={kind} record={record} />
+        <button type="button" onClick={close}>
+          Close details
+        </button>
+      </div>
     </section>
   );
 }

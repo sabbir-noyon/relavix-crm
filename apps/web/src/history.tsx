@@ -1,4 +1,6 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { activityRecordFilters, isActivityRecordId } from './activity-link';
 import {
   type ActivityType,
   type HistoryFilters,
@@ -19,12 +21,17 @@ import { selectedValue } from './sales-values';
 
 function HistoryFilterForm({
   kind,
+  initialFilters,
   apply,
 }: {
   kind: HistoryKind;
+  initialFilters: HistoryFilters;
   apply: (filters: HistoryFilters) => void;
 }) {
-  const [type, setType] = useState<ActivityType | undefined>();
+  const [type, setType] = useState<ActivityType | undefined>(
+    initialFilters.entityType,
+  );
+  const [recordId, setRecordId] = useState(initialFilters.entityId ?? '');
   const [error, setError] = useState('');
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -36,10 +43,7 @@ function HistoryFilterForm({
       return;
     }
     const entityId = String(values.get('entityId') ?? '').trim();
-    if (
-      entityId &&
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(entityId)
-    ) {
+    if (entityId && !isActivityRecordId(entityId)) {
       setError('Enter a valid record ID.');
       return;
     }
@@ -58,6 +62,7 @@ function HistoryFilterForm({
       onSubmit={submit}
       onReset={() => {
         setType(undefined);
+        setRecordId('');
         setError('');
         apply({});
       }}
@@ -69,9 +74,12 @@ function HistoryFilterForm({
             Record type
             <select
               value={type ?? ''}
-              onChange={(event) =>
-                setType(selectedValue(activityTypes, event.currentTarget.value))
-              }
+              onChange={(event) => {
+                setType(
+                  selectedValue(activityTypes, event.currentTarget.value),
+                );
+                setRecordId('');
+              }}
             >
               <option value="">All record types</option>
               {activityTypes.map((type) => (
@@ -85,10 +93,11 @@ function HistoryFilterForm({
           <label>
             Record ID
             <input
-              key={type ?? ''}
               name="entityId"
               maxLength={36}
               disabled={!type}
+              value={recordId}
+              onChange={(event) => setRecordId(event.currentTarget.value)}
             />
           </label>
         </>
@@ -147,15 +156,21 @@ function HistoryView({
   scope,
   kind,
   title,
+  initialFilters = {},
 }: {
   scope: OrganizationScope;
   kind: HistoryKind;
   title: string;
+  initialFilters?: HistoryFilters;
 }) {
-  const [filters, setFilters] = useState<HistoryFilters>({});
+  const [filters, setFilters] = useState(initialFilters);
   return (
     <>
-      <HistoryFilterForm kind={kind} apply={setFilters} />
+      <HistoryFilterForm
+        kind={kind}
+        initialFilters={filters}
+        apply={setFilters}
+      />
       <HistoryResults
         key={JSON.stringify(filters)}
         scope={scope}
@@ -168,10 +183,51 @@ function HistoryView({
 }
 
 export function ActivityPage({ scope }: { scope: OrganizationScope }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const state: unknown = location.state;
+  const hasState = state !== null && typeof state === 'object';
+  const hasRecord = hasState && 'activityRecord' in state;
+  const viewKey =
+    hasState &&
+    'activityViewKey' in state &&
+    typeof state.activityViewKey === 'string'
+      ? state.activityViewKey
+      : location.key;
+
+  useEffect(() => {
+    if (hasRecord) {
+      void navigate(
+        {
+          pathname: location.pathname,
+          search: location.search,
+          hash: location.hash,
+        },
+        { replace: true, state: { activityViewKey: location.key } },
+      );
+    }
+  }, [
+    hasRecord,
+    location.hash,
+    location.key,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
+
   return (
     <>
       <h1>Activity</h1>
-      <HistoryView scope={scope} kind="activity" title="Activity" />
+      <HistoryView
+        key={viewKey}
+        scope={scope}
+        kind="activity"
+        title="Activity"
+        initialFilters={activityRecordFilters(
+          state,
+          scope.membership.organizationId,
+        )}
+      />
     </>
   );
 }

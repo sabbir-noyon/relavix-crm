@@ -200,6 +200,7 @@ function CustomerList({
       )}
       {editor?.mode === 'view' && (
         <CustomerDetails
+          kind={kind}
           key={editor.record.id}
           record={editor.record}
           assignees={assignees.data}

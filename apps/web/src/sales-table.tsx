@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { RecordActivityLink } from './activity-link';
 import { type CustomerAssignee } from './customer-api';
 import { type OrganizationScope } from './organization-scope';
 import { canManageTeam } from './roles';
@@ -102,9 +103,12 @@ export function SalesDetails({
           </div>
         )}
       </dl>
-      <button type="button" onClick={close}>
-        Close details
-      </button>
+      <div className="record-actions">
+        <RecordActivityLink kind={kind} record={record} />
+        <button type="button" onClick={close}>
+          Close details
+        </button>
+      </div>
     </section>
   );
 }
