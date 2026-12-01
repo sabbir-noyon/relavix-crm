@@ -9,14 +9,40 @@ import {
 } from './organization-scope';
 import { organizationPageSize } from './organizations-api';
 
+type CursorPage<T> = { items: T[]; nextCursor: string | null };
+type Loader<T> = (
+  organizationId: string,
+  after: string | null,
+  signal: AbortSignal,
+) => Promise<T>;
+
 export function useOrganizationPage<T extends { id: string }>(
   scope: OrganizationScope,
   resource: Parameters<typeof organizationKey>[1],
-  load: (
-    organizationId: string,
-    after: string | null,
-    signal: AbortSignal,
-  ) => Promise<T[]>,
+  load: Loader<T[]>,
+  filters?: object,
+) {
+  return useOrganizationCursorPage(
+    scope,
+    resource,
+    async (organizationId, after, signal) => {
+      const items = await load(organizationId, after, signal);
+      return {
+        items,
+        nextCursor:
+          items.length === organizationPageSize
+            ? (items.at(-1)?.id ?? null)
+            : null,
+      };
+    },
+    filters,
+  );
+}
+
+export function useOrganizationCursorPage<T>(
+  scope: OrganizationScope,
+  resource: Parameters<typeof organizationKey>[1],
+  load: Loader<CursorPage<T>>,
   filters?: object,
 ) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -34,17 +60,14 @@ export function useOrganizationPage<T extends { id: string }>(
     networkMode: 'always',
     retry: false,
   });
-  const lastId =
-    query.data?.length === organizationPageSize
-      ? query.data.at(-1)?.id
-      : undefined;
+  const nextCursor = query.data?.nextCursor;
   const hasNext =
-    !query.isError && lastId !== undefined && !cursors.includes(lastId);
+    !query.isError && !!nextCursor && !cursors.includes(nextCursor);
 
   function next() {
     if (hasNext) {
       setCursors((history) =>
-        history.at(-1) === after ? [...history, lastId] : history,
+        history.at(-1) === after ? [...history, nextCursor] : history,
       );
     }
   }
@@ -63,7 +86,7 @@ export function useOrganizationPage<T extends { id: string }>(
   }
 
   return {
-    data: query.data,
+    data: query.data?.items,
     isError: query.isError,
     isFetching: query.isFetching,
     refetch: query.refetch,
@@ -75,7 +98,7 @@ export function useOrganizationPage<T extends { id: string }>(
     missingCursor:
       after !== null &&
       query.error instanceof ApiError &&
-      query.error.status === 404,
+      (query.error.status === 404 || query.error.status === 400),
   };
 }
 

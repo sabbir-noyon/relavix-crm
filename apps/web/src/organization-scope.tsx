@@ -15,6 +15,10 @@ type Resource =
   | 'company-picker'
   | 'sales-related-picker'
   | 'pipeline'
+  | 'reports-overview'
+  | 'report-assignees'
+  | 'activity'
+  | 'audit'
   | SalesKind
   | CustomerKind;
 
