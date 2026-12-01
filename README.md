@@ -75,6 +75,14 @@ Writes include the record version. If another operation changed a record, refres
 
 See [ADR 004](docs/architecture/ADR-004-sales-and-work.md) for lifecycle, integrity and retention decisions.
 
+## Dashboard, reports and history
+
+**Overview** summarizes customer records, pipeline stages, open and won deal values, and task deadlines. **Reports** adds UTC creation dates, assignee and module status filters. Results describe the current state of records created in the selected period. Archived records have separate counts and are excluded from stage distributions, monetary values and due-date summaries. Deal values stay separate by currency.
+
+**Activity** shows customer, sales and work changes, including deal stage moves. Select **View activity** from a record's details to see its history, or filter Activity by record type and ID. **Audit log** is available to owners and admins. It shows supported organization, membership, ownership and invitation changes from the audit migration onward.
+
+See the metric definitions, permissions and retention rules in [ADR 005](docs/architecture/ADR-005-reporting-and-history.md).
+
 ## Verify changes
 
 ```powershell
@@ -82,7 +90,7 @@ npm.cmd run db:generate
 npm.cmd run check
 ```
 
-`check` runs formatting, lint, TypeScript checks, tests and both builds. CI migrates its isolated PostgreSQL instance, runs the account, organization and customer HTTP suites, then checks the running API. After a schema change, commit the reviewed SQL migration with the schema. `db:deploy` applies committed migrations and `db:status` reports migration state.
+`check` runs formatting, lint, TypeScript checks, tests and both builds. CI migrates its isolated PostgreSQL instance, runs all HTTP integration suites, including reporting and history, then checks the running API. After a schema change, commit the reviewed SQL migration with the schema. `db:deploy` applies committed migrations and `db:status` reports migration state.
 
 For the HTTP integration suites on Windows, provision a scratch database on the dedicated Relavix cluster. Use a separate terminal and substitute the URL-encoded password. The suites create synthetic accounts and organizations in that database.
 
