@@ -65,6 +65,16 @@ Owners and admins can archive and restore records. Company archival preserves ex
 
 The REST paths are under `/api/organizations/:organizationId`. Lists accept `q`, `after` and `archived=true`. Lead lists also accept `status`, and lead and contact lists accept `companyId`. An archive request uses `DELETE /:recordId` on the relevant collection and restore uses `POST /:recordId/restore`.
 
+## Deals, pipeline, tasks and notes
+
+Open **Deals** to create a deal with an explicit currency, decimal value, optional customer links and expected close date. **Pipeline** shows the organization's ordered sales stages. Each deal card has a stage selector and **Move stage** button. Closed deals reopen into an open stage before changing their closing outcome.
+
+**Tasks** supports assignment, priority, calendar due dates and completion. **Notes** stores attributed plain text. A task or note can link to one lead, contact, company or deal. Owners and admins can archive and restore these records. Members create self-assigned records and edit their own active records.
+
+Writes include the record version. If another operation changed a record, refresh it before retrying. Dates are calendar dates with no time-zone conversion. Supported currencies are USD, EUR, GBP, BDT and JPY. Values use exact decimal strings, with whole values for JPY.
+
+See [ADR 004](docs/architecture/ADR-004-sales-and-work.md) for lifecycle, integrity and retention decisions.
+
 ## Verify changes
 
 ```powershell
