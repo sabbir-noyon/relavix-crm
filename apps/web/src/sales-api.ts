@@ -50,6 +50,7 @@ export type SalesRecord = RelatedIds & {
   dueDate?: string | null;
   body?: string;
   authorId?: string;
+  author?: { id: string; displayName: string };
   lead?: RelatedSummary | null;
   contact?: RelatedSummary | null;
   company?: RelatedSummary | null;
