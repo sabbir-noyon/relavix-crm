@@ -213,7 +213,7 @@ export function readWorkQuery(kind: WorkKind, value: unknown): WorkQuery {
   }
   const filters: WorkQuery = { archived: query.archived === 'true' };
   if (query.q !== undefined) {
-    const q = readText(query.q, 'Search', 120);
+    const q = readText(query.q, 'Search', 160);
     if (q) filters.q = q;
   }
   if (query.after !== undefined)

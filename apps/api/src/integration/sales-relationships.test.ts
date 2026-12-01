@@ -117,6 +117,20 @@ test(
         body: { version: 1, title: 'Updated owned deal' },
       },
     );
+    const { data: anotherCompany } = await request<{ id: string }>(
+      'POST',
+      `${root}/companies`,
+      201,
+      { ...actor, body: { name: 'Synthetic conflicting company' } },
+    );
+    await request('PATCH', `${root}/contacts/${contact.id}`, 409, {
+      ...actor,
+      body: { companyId: anotherCompany.id },
+    });
+    const contactAfter = await client.contact.findUniqueOrThrow({
+      where: { id: contact.id },
+    });
+    assert.equal(contactAfter.companyId, company.id);
     await request('DELETE', `${root}/companies/${company.id}`, 204, actor);
     const { data: historic } = await request<{
       companyId: string;

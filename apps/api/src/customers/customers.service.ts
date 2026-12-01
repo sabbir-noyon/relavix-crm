@@ -197,7 +197,26 @@ export class CustomersService {
           'companyId' in existing ? existing.companyId : null;
         if (input.companyId !== existingCompany)
           await checkCompany(db, scope.organizationId, input.companyId);
-
+        if (
+          kind === 'contacts' &&
+          input.companyId &&
+          input.companyId !== existingCompany
+        ) {
+          const conflictingDeal = await db.deal.findFirst({
+            where: {
+              organizationId: scope.organizationId,
+              contactId: scope.id,
+              archivedAt: null,
+              companyId: { not: input.companyId },
+            },
+            select: { id: true },
+          });
+          if (conflictingDeal) {
+            throw new ConflictException(
+              'Update linked deal companies before changing this contact company.',
+            );
+          }
+        }
         const row = await updateCustomer(db, kind, scope, input);
         await recordActivity(db, kind, scope, actorId, 'UPDATED');
         return row;

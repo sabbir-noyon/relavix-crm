@@ -107,6 +107,7 @@ async function checkRelations(
   organizationId: string,
   links: { companyId?: string | null; contactId?: string | null },
   existing?: DealRow,
+  forceCheckPair = false,
 ) {
   const companyId =
     links.companyId === undefined ? existing?.companyId : links.companyId;
@@ -140,7 +141,9 @@ async function checkRelations(
   }
 
   if (
-    (newCompany || newContact) &&
+    (forceCheckPair ||
+      links.companyId !== undefined ||
+      links.contactId !== undefined) &&
     companyId &&
     contactId &&
     contactCompany &&
@@ -374,6 +377,8 @@ export class DealsService {
         const row = await requireDeal(db, scope);
         requireVersion(row, version);
         if (Boolean(row.archivedAt) === archived) return viewDeal(row);
+        if (!archived)
+          await checkRelations(db, scope.organizationId, {}, row, true);
 
         const updated = await saveDeal(db, scope, version, {
           archivedAt: archived ? new Date() : null,
