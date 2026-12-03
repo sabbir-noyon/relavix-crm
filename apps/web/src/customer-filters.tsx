@@ -23,6 +23,7 @@ export function CustomerFilterForm({
   apply: (filters: CustomerFilters) => void;
 }) {
   const [company, setCompany] = useState<CustomerCompany | null>(null);
+  const [lookupReset, setLookupReset] = useState(0);
   const form = useRef<HTMLFormElement>(null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -70,6 +71,7 @@ export function CustomerFilterForm({
       )}
       {kind !== 'companies' && (
         <CompanyPicker
+          key={lookupReset}
           scope={scope}
           selection={company}
           choose={setCompany}
@@ -88,6 +90,7 @@ export function CustomerFilterForm({
           onClick={() => {
             form.current?.reset();
             setCompany(null);
+            setLookupReset((reset) => reset + 1);
             apply(defaultCustomerFilters);
           }}
         >
