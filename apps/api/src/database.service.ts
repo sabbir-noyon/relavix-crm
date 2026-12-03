@@ -8,8 +8,15 @@ export class DatabaseService implements OnModuleDestroy {
   readonly client: PrismaClient;
 
   constructor(@Inject(API_ENVIRONMENT) environment: ApiEnvironment) {
+    const connection = new URL(environment.databaseUrl);
+    const options = connection.searchParams.get('options');
+    // The adapter expects timestamp parameters and results in UTC.
+    connection.searchParams.set(
+      'options',
+      options ? `${options} -c TimeZone=UTC` : '-c TimeZone=UTC',
+    );
     const adapter = new PrismaPg({
-      connectionString: environment.databaseUrl,
+      connectionString: connection.toString(),
       connectionTimeoutMillis: 1000,
       query_timeout: 2000,
     });
