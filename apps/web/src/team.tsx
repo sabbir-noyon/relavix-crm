@@ -1,14 +1,11 @@
-import { useMutation } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
+import { ApiError } from './api';
 import {
   OrganizationPageError,
   OrganizationPagination,
   useOrganizationPage,
 } from './organization-page';
-import {
-  type OrganizationScope,
-  useOrganizationRequest,
-} from './organization-scope';
+import { type OrganizationScope } from './organization-scope';
 import {
   type ManagedRole,
   type TeamMember,
@@ -60,43 +57,62 @@ function RoleForm({
 
 function TeamRoster({ scope }: { scope: OrganizationScope }) {
   const { recheckSession } = useSession();
-  const request = useOrganizationRequest();
   const roster = useOrganizationPage(scope, 'team', readTeam);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [status, setStatus] = useState<'idle' | 'pending' | 'saved' | 'failed'>(
+    'idle',
+  );
+  const active = useRef(false);
+  const pending = useRef(false);
   const organizationId = scope.membership.organizationId;
 
-  const change = useMutation({
-    mutationFn: (operation: Operation) =>
-      request(() => {
-        switch (operation.kind) {
-          case 'role':
-            return updateMemberRole(
-              organizationId,
-              operation.membershipId,
-              operation.role,
-            );
-          case 'transfer':
-            return transferOwnership(organizationId, operation.membershipId);
-          case 'remove':
-            return removeMember(organizationId, operation.membershipId);
-        }
-      }),
-    networkMode: 'always',
-    onSuccess: (_result, operation) => {
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  async function applyChange(operation: Operation) {
+    if (!active.current || pending.current) return;
+    pending.current = true;
+    setStatus('pending');
+    try {
+      switch (operation.kind) {
+        case 'role':
+          await updateMemberRole(
+            organizationId,
+            operation.membershipId,
+            operation.role,
+          );
+          break;
+        case 'transfer':
+          await transferOwnership(organizationId, operation.membershipId);
+          break;
+        case 'remove':
+          await removeMember(organizationId, operation.membershipId);
+          break;
+      }
+      if (!active.current) return;
       setConfirmation(null);
-      return Promise.all([
+      await Promise.all([
         operation.kind === 'remove' ? roster.restart() : roster.refetch(),
         recheckSession(),
       ]);
-    },
-  });
+      if (active.current) setStatus('saved');
+    } catch (error) {
+      if (!active.current) return;
+      if (error instanceof ApiError && [401, 403, 404].includes(error.status))
+        void recheckSession();
+      setStatus('failed');
+    } finally {
+      pending.current = false;
+    }
+  }
 
+  const busy = status === 'pending';
   const pages = (
-    <OrganizationPagination
-      list={roster}
-      label="Team pages"
-      disabled={change.isPending}
-    />
+    <OrganizationPagination list={roster} label="Team pages" disabled={busy} />
   );
 
   if (roster.isError) {
@@ -135,12 +151,12 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
 
   return (
     <>
-      {change.isError && (
+      {status === 'failed' && (
         <p role="alert">
           Could not update the team. Check permissions and try again.
         </p>
       )}
-      <p role="status">{change.isSuccess ? 'Team updated.' : ''}</p>
+      <p role="status">{status === 'saved' ? 'Team updated.' : ''}</p>
       <ul className="record-list">
         {roster.data.map((member) => {
           const ownMembership = member.userId === scope.userId;
@@ -163,9 +179,9 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                 <RoleForm
                   key={member.role}
                   member={member}
-                  disabled={change.isPending}
+                  disabled={busy}
                   save={(role) =>
-                    change.mutate({
+                    void applyChange({
                       kind: 'role',
                       membershipId: member.id,
                       role,
@@ -177,7 +193,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                 {actions.remove && (
                   <button
                     type="button"
-                    disabled={change.isPending}
+                    disabled={busy}
                     onClick={() =>
                       setConfirmation({
                         kind: 'remove',
@@ -191,7 +207,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                 {actions.transferOwnership && (
                   <button
                     type="button"
-                    disabled={change.isPending}
+                    disabled={busy}
                     onClick={() =>
                       setConfirmation({
                         kind: 'transfer',
@@ -217,8 +233,8 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                   <div className="record-actions">
                     <button
                       type="button"
-                      disabled={change.isPending}
-                      onClick={() => change.mutate(selected)}
+                      disabled={busy}
+                      onClick={() => void applyChange(selected)}
                     >
                       {selected.kind === 'transfer'
                         ? 'Confirm transfer'
@@ -226,7 +242,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                     </button>
                     <button
                       type="button"
-                      disabled={change.isPending}
+                      disabled={busy}
                       onClick={() => setConfirmation(null)}
                     >
                       Cancel

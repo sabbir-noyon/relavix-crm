@@ -1,11 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
 import {
   type OrganizationScope,
   RetryPanel,
   organizationKey,
-  useOrganizationRequest,
   useOrganizationResource,
 } from './organization-scope';
 import { readOrganization, updateOrganization } from './organizations-api';
@@ -15,30 +14,54 @@ import { roleLabels } from './session-api';
 export function OrganizationSettings({ scope }: { scope: OrganizationScope }) {
   const queryClient = useQueryClient();
   const { recheckSession } = useSession();
-  const request = useOrganizationRequest();
   const organization = useOrganizationResource(
     scope,
     'details',
     readOrganization,
   );
-  const save = useMutation({
-    mutationFn: (name: string) =>
-      request(() => updateOrganization(scope.membership.organizationId, name)),
-    networkMode: 'always',
-    onSuccess: () =>
-      Promise.all([
+  const [status, setStatus] = useState<
+    'idle' | 'pending' | 'saved' | 'invalid' | 'failed'
+  >('idle');
+  const active = useRef(false);
+  const pending = useRef(false);
+
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!active.current || pending.current) return;
+    const name = String(
+      new FormData(event.currentTarget).get('name') ?? '',
+    ).trim();
+    pending.current = true;
+    setStatus('pending');
+    try {
+      await updateOrganization(scope.membership.organizationId, name);
+      if (!active.current) return;
+      await Promise.all([
         queryClient.invalidateQueries({
           queryKey: organizationKey(scope, 'details'),
         }),
         recheckSession(),
-      ]),
-  });
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    save.mutate(
-      String(new FormData(event.currentTarget).get('name') ?? '').trim(),
-    );
+      ]);
+      if (active.current) setStatus('saved');
+    } catch (error) {
+      if (!active.current) return;
+      if (error instanceof ApiError && [401, 403, 404].includes(error.status))
+        void recheckSession();
+      setStatus(
+        error instanceof ApiError && error.status === 400
+          ? 'invalid'
+          : 'failed',
+      );
+    } finally {
+      pending.current = false;
+    }
   }
 
   return (
@@ -59,7 +82,10 @@ export function OrganizationSettings({ scope }: { scope: OrganizationScope }) {
           </dl>
           {scope.membership.role === 'OWNER' &&
             organization.data.role === 'OWNER' && (
-              <form className="form-grid" onSubmit={submit}>
+              <form
+                className="form-grid"
+                onSubmit={(event) => void submit(event)}
+              >
                 <label>
                   New organization name
                   <input
@@ -68,17 +94,17 @@ export function OrganizationSettings({ scope }: { scope: OrganizationScope }) {
                     defaultValue={organization.data.name}
                   />
                 </label>
-                {save.isError && (
+                {(status === 'invalid' || status === 'failed') && (
                   <p role="alert">
-                    {save.error instanceof ApiError && save.error.status === 400
+                    {status === 'invalid'
                       ? 'Use an organization name between 1 and 120 characters.'
                       : 'Could not save organization settings.'}
                   </p>
                 )}
                 <p role="status">
-                  {save.isSuccess ? 'Organization settings saved.' : ''}
+                  {status === 'saved' ? 'Organization settings saved.' : ''}
                 </p>
-                <button type="submit" disabled={save.isPending}>
+                <button type="submit" disabled={status === 'pending'}>
                   Save settings
                 </button>
               </form>
