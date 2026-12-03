@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LeadStatus } from '../generated/prisma/enums.js';
 import { startIntegrationApp, testDatabaseUrl } from './fixtures.js';
@@ -316,7 +316,7 @@ test(
       ),
       byCurrency: [
         { currency: 'EUR', openValue: '12.34', wonValue: '0.00' },
-        { currency: 'JPY', openValue: '0.00', wonValue: '1200.00' },
+        { currency: 'JPY', openValue: '0', wonValue: '1200' },
         { currency: 'USD', openValue: '1000000000000.01', wonValue: '0.10' },
       ],
     });
@@ -341,7 +341,7 @@ test(
     assert.equal(filtered.deals.won, 2);
     assert.equal(filtered.deals.archived, 1);
     assert.deepEqual(filtered.deals.byCurrency, [
-      { currency: 'JPY', openValue: '0.00', wonValue: '1200.00' },
+      { currency: 'JPY', openValue: '0', wonValue: '1200' },
       { currency: 'USD', openValue: '0.00', wonValue: '0.10' },
     ]);
     assert.deepEqual(filtered.tasks, {

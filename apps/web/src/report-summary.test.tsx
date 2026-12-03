@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+﻿import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import { ReportSummary } from './report-summary';
 import { readCreationRange } from './reporting-range';
@@ -36,7 +36,7 @@ test('renders money strings independently for each currency and preserves zero c
           byStage: [],
           byCurrency: [
             { currency: 'USD', openValue: '999999999999.99', wonValue: '0.00' },
-            { currency: 'JPY', openValue: '123.00', wonValue: '0.00' },
+            { currency: 'JPY', openValue: '123', wonValue: '0' },
           ],
         },
       }}
@@ -46,9 +46,7 @@ test('renders money strings independently for each currency and preserves zero c
   expect(html).toContain(
     '<th scope="row">USD</th><td>999999999999.99</td><td>0.00</td>',
   );
-  expect(html).toContain(
-    '<th scope="row">JPY</th><td>123.00</td><td>0.00</td>',
-  );
+  expect(html).toContain('<th scope="row">JPY</th><td>123</td><td>0</td>');
   expect(html).toContain('<time dateTime="2026-12-08">2026-12-08</time>');
 });
 

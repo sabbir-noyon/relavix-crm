@@ -36,6 +36,11 @@ interface TaskAggregate {
   unscheduled: bigint;
 }
 
+function currencyTotal(currency: DealCurrency, value: string | null): string {
+  const total = value ?? '0.00';
+  return currency === 'JPY' ? total.split('.')[0]! : total;
+}
+
 function reportScope(organizationId: string, filters: ReportFilters) {
   const predicates = [Prisma.sql`organization_id = ${organizationId}::uuid`];
   if (filters.from !== null) {
@@ -144,8 +149,8 @@ async function summarizeDeals(
       ? [
           {
             currency,
-            openValue: openValue ?? '0.00',
-            wonValue: wonValue ?? '0.00',
+            openValue: currencyTotal(currency, openValue),
+            wonValue: currencyTotal(currency, wonValue),
           },
         ]
       : [],
