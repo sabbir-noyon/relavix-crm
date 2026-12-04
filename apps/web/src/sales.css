@@ -182,6 +182,7 @@
 }
 
 .sales-board {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(11.8rem, 1fr);

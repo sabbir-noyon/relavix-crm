@@ -28,6 +28,12 @@ export function OrganizationSwitcher() {
         </span>
         <select
           aria-label="Organization"
+          title={
+            session.memberships.find(
+              ({ organizationId }) =>
+                organizationId === session.activeOrganizationId,
+            )?.organizationName
+          }
           value={session.activeOrganizationId ?? ''}
           disabled={changing}
           onChange={(event) => void switchTo(event.currentTarget.value)}

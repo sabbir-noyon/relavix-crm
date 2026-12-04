@@ -27,7 +27,8 @@
 .organization-switcher {
   position: relative;
 }
-.organization-switcher label {
+.workspace-sidebar .organization-switcher label,
+.mobile-workspace-navigation .organization-switcher label {
   gap: 0.35rem;
   flex-wrap: nowrap;
   padding: 0.3rem;
@@ -282,8 +283,8 @@
 .account-form {
   gap: 0.95rem;
 }
-.account-form > *,
-.account-form > label {
+.access-card .account-form > *,
+.access-card .account-form input {
   width: 100%;
 }
 .account-form label {
