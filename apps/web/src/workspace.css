@@ -1,0 +1,373 @@
+﻿.workspace-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.workspace-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 0.85rem 0.85rem;
+  border-inline-end: 1px solid var(--border);
+  background: var(--sidebar);
+}
+.brand-link {
+  justify-self: start;
+  align-self: start;
+  text-decoration: none;
+}
+.workspace-sidebar .brand-link {
+  margin-inline: 0.35rem;
+}
+.organization-switcher {
+  position: relative;
+}
+.organization-switcher label {
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+  background: var(--surface);
+}
+.organization-switcher select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.2rem;
+  max-width: none;
+  padding: 0.25rem 0.2rem;
+  border: 0;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+.switcher-icon,
+.account-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  border-radius: 0.45rem;
+  background: var(--tint);
+  color: var(--accent);
+}
+.workspace-navigation {
+  display: grid;
+  gap: 0.7rem;
+}
+.workspace-nav-group {
+  display: grid;
+  gap: 0.12rem;
+}
+.workspace-nav-group p {
+  margin: 0 0.55rem 0.3rem;
+  font-weight: 650;
+  font-size: 0.81rem;
+  color: var(--dim);
+}
+.workspace-navigation a,
+.workspace-status-link {
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  min-height: 2.25rem;
+  padding: 0.33rem 0.55rem;
+  border-radius: var(--small-radius);
+  text-decoration: none;
+  font-weight: 500;
+  color: var(--text);
+}
+.workspace-navigation a svg,
+.workspace-status-link svg {
+  color: var(--muted);
+  flex: none;
+}
+.workspace-navigation a:hover,
+.workspace-status-link:hover {
+  background: var(--hover);
+  text-decoration: none;
+}
+.workspace-navigation a[aria-current='page'],
+.workspace-status-link[aria-current='page'] {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 700;
+}
+.workspace-navigation a[aria-current='page'] svg,
+.workspace-status-link[aria-current='page'] svg {
+  color: var(--accent);
+}
+.workspace-status-link {
+  margin-block-start: auto;
+}
+.workspace-main {
+  min-width: 0;
+  background: var(--workspace);
+  min-height: 100vh;
+}
+.workspace-topbar {
+  position: relative;
+  z-index: 2;
+  min-height: 4rem;
+  padding: 0.55rem clamp(0.85rem, 2.6vw, 2.25rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.workspace-crumb {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+.workspace-crumb span,
+.workspace-crumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-crumb svg {
+  flex: none;
+}
+.workspace-crumb strong {
+  color: var(--text);
+}
+.workspace-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.workspace-shell .content,
+.public-shell .content {
+  width: 100%;
+  max-width: 112rem;
+  min-width: 0;
+  padding: 1.9rem clamp(0.85rem, 2.6vw, 2.25rem) 2.75rem;
+}
+.workspace-topbar .workspace-menu {
+  display: none;
+}
+.account-menu {
+  position: relative;
+}
+.account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--small-radius);
+  padding: 0.3rem;
+}
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+.account-menu summary:hover,
+.account-menu[open] summary {
+  background: var(--hover);
+}
+.account-avatar {
+  font-weight: 700;
+}
+.account-identity {
+  display: grid;
+  line-height: 1.15;
+  max-width: 12rem;
+  color: var(--text);
+}
+.account-identity strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.91rem;
+}
+.account-identity small {
+  font-size: 0.79rem;
+}
+.account-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  min-width: 11rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+  background: var(--surface);
+  box-shadow: 0 8px 26px var(--overlay);
+}
+.account-popover a,
+.account-popover button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.38rem 0.5rem;
+  border: 0;
+  border-radius: 0.32rem;
+  text-decoration: none;
+  color: var(--text);
+  text-align: start;
+}
+.account-popover a:hover {
+  background: var(--hover);
+}
+.account-popover p {
+  max-width: 14rem;
+  padding: 0.15rem 0.5rem;
+}
+.mobile-workspace-navigation {
+  display: grid;
+  gap: 0.9rem;
+}
+.ui-overlay:has(.mobile-workspace-navigation) {
+  inset-inline: 0 auto;
+  width: min(100%, 19rem);
+}
+.access-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+  max-width: 76rem;
+  min-height: min(40rem, calc(100dvh - 9rem));
+  margin: 1rem auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.access-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.5rem, 5vw, 4.25rem);
+  background: var(--tint);
+}
+.access-side h2 {
+  max-width: 10ch;
+  margin: 0 0 0.85rem;
+  font-size: clamp(2rem, 4.5vw, 4rem);
+  letter-spacing: -0.05em;
+  line-height: 1.03;
+}
+.access-side p {
+  max-width: 30ch;
+  color: var(--muted);
+}
+.access-card {
+  width: min(100% - 2rem, 28rem);
+  justify-self: center;
+  align-self: center;
+  padding-block: 1.7rem;
+}
+.access-card h1 {
+  margin: 0 0 0.7rem;
+}
+.access-description {
+  margin: 0 0 1.18rem;
+  color: var(--muted);
+}
+.account-form {
+  gap: 0.95rem;
+}
+.account-form > *,
+.account-form > label {
+  width: 100%;
+}
+.account-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 630;
+}
+.password-field {
+  display: grid;
+  gap: 0.35rem;
+}
+.access-card .alternate-action {
+  color: var(--muted);
+}
+.workspace-shell .access-layout {
+  max-width: 65rem;
+  min-height: 22rem;
+}
+@media (max-width: 800px) {
+  .workspace-shell {
+    display: block;
+  }
+  .workspace-sidebar {
+    display: none;
+  }
+  .workspace-topbar .workspace-menu {
+    display: inline-flex;
+  }
+  .workspace-crumb {
+    gap: 0.32rem;
+  }
+  .workspace-navigation a,
+  .workspace-status-link {
+    min-height: 2.75rem;
+  }
+  .account-identity {
+    display: none;
+  }
+  .access-side {
+    padding: 1.5rem;
+  }
+}
+@media (max-width: 570px) {
+  .workspace-topbar {
+    gap: 0.4rem;
+  }
+  .workspace-shell .content,
+  .public-shell .content {
+    padding-block-start: 1.2rem;
+  }
+  .workspace-top-actions {
+    gap: 0.38rem;
+  }
+  .workspace-topbar .appearance-control svg,
+  .account-menu summary > svg {
+    display: none;
+  }
+  .workspace-crumb span,
+  .workspace-crumb svg {
+    display: none;
+  }
+  .access-layout {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+  .access-side {
+    display: none;
+  }
+  .access-card {
+    width: min(100% - 2rem, 28rem);
+    padding-block: 1.25rem;
+  }
+  .public-status-link {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 360px) {
+  .workspace-topbar {
+    padding-inline: 0.65rem;
+  }
+  .workspace-crumb {
+    font-size: 0.92rem;
+  }
+  .appearance-control select {
+    width: 5rem;
+  }
+}

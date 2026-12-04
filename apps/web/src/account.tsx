@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from 'react';
 import { ApiError } from './api';
+import { PageHeader } from './design';
 import { useSession } from './session';
 import { signIn, signUp, updateProfile } from './session-api';
 
@@ -57,7 +58,10 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
   }
 
   return (
-    <form className="form-grid" onSubmit={(event) => void submit(event)}>
+    <form
+      className="form-grid account-form"
+      onSubmit={(event) => void submit(event)}
+    >
       {signingUp && (
         <label>
           Display name
@@ -68,7 +72,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
         Email address
         <input name="email" type="email" autoComplete="username" required />
       </label>
-      <div>
+      <div className="password-field">
         <label>
           Password
           <input
@@ -90,7 +94,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
         </label>
       )}
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={changing}>
+      <button type="submit" className="ui-primary" disabled={changing}>
         {changing ? 'Please wait…' : action}
       </button>
     </form>
@@ -126,7 +130,10 @@ export function ProfilePage() {
 
   return (
     <>
-      <h1>Profile</h1>
+      <PageHeader
+        title="Profile"
+        description="Manage the name displayed to your teammates."
+      />
       <div className="panel">
         <dl>
           <dt>Email address</dt>
@@ -144,7 +151,7 @@ export function ProfilePage() {
           </label>
           {error && <p role="alert">{error}</p>}
           <p role="status">{message}</p>
-          <button type="submit" disabled={changing}>
+          <button type="submit" className="ui-primary" disabled={changing}>
             Save profile
           </button>
         </form>

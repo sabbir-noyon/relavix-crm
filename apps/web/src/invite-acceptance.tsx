@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { SessionPending } from './access';
+import { AccessFrame, SessionPending } from './access';
 import { AccountForm, type AccountMode } from './account';
 import { ApiError } from './api';
 import { invitationToken } from './invitation-link';
@@ -66,74 +66,68 @@ export function InviteAcceptance() {
 
   if (outcome && !token) {
     return (
-      <>
-        <h1>Invitation accepted</h1>
-        <div className="panel">
-          {outcome === 'select-manually' && (
-            <p>
-              Use the organization selector to open the organization you joined.
-            </p>
-          )}
-          <Link to="/">Continue to overview</Link>
-        </div>
-      </>
+      <AccessFrame title="Invitation accepted">
+        {outcome === 'select-manually' && (
+          <p>
+            Use the organization selector to open the organization you joined.
+          </p>
+        )}
+        <Link className="ui-primary" to="/">
+          Continue to overview
+        </Link>
+      </AccessFrame>
     );
   }
 
   if (!token) {
     return (
-      <>
-        <h1>Organization invitation</h1>
-        <div className="panel">
-          <p>Open the complete invitation link shared with you.</p>
-          <Link to="/">Return to overview</Link>
-        </div>
-      </>
+      <AccessFrame title="Organization invitation">
+        <p>Open the complete invitation link shared with you.</p>
+        <Link to="/">Return to overview</Link>
+      </AccessFrame>
     );
   }
 
   if (session === undefined) return <SessionPending />;
 
   return (
-    <>
-      <h1>Organization invitation</h1>
-      <div className="panel">
-        {session ? (
-          <>
-            <p>
-              Signed in as <strong>{session.user.email}</strong>.
-            </p>
-            <p>Accept the invitation using the email address it was sent to.</p>
-            {error && <p role="alert">{error}</p>}
+    <AccessFrame title="Organization invitation">
+      {session ? (
+        <>
+          <p>
+            Signed in as <strong>{session.user.email}</strong>.
+          </p>
+          <p>Accept the invitation using the email address it was sent to.</p>
+          {error && <p role="alert">{error}</p>}
+          <button
+            type="button"
+            className="ui-primary"
+            disabled={changing}
+            onClick={() => void accept()}
+          >
+            Accept invitation
+          </button>
+        </>
+      ) : (
+        <>
+          <p>Use the invited email address to continue.</p>
+          <AccountForm key={mode} mode={mode} />
+          <div className="alternate-action">
             <button
               type="button"
               disabled={changing}
-              onClick={() => void accept()}
+              onClick={() => {
+                setError('');
+                setMode(mode === 'login' ? 'signup' : 'login');
+              }}
             >
-              Accept invitation
+              {mode === 'login'
+                ? 'Create an account'
+                : 'Sign in to an existing account'}
             </button>
-          </>
-        ) : (
-          <>
-            <p>Use the invited email address to continue.</p>
-            <AccountForm key={mode} mode={mode} />
-            <div className="alternate-action">
-              <button
-                type="button"
-                disabled={changing}
-                onClick={() => {
-                  setError('');
-                  setMode(mode === 'login' ? 'signup' : 'login');
-                }}
-              >
-                {mode === 'login'
-                  ? 'Create an account'
-                  : 'Sign in to an existing account'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </>
+          </div>
+        </>
+      )}
+    </AccessFrame>
   );
 }

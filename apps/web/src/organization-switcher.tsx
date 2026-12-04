@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './design';
 import { useSession } from './session';
 import { selectOrganization } from './session-api';
 
@@ -22,8 +23,11 @@ export function OrganizationSwitcher() {
   return (
     <div className="organization-switcher">
       <label>
-        Organization
+        <span className="switcher-icon" aria-hidden="true">
+          <Icon name="building" />
+        </span>
         <select
+          aria-label="Organization"
           value={session.activeOrganizationId ?? ''}
           disabled={changing}
           onChange={(event) => void switchTo(event.currentTarget.value)}
