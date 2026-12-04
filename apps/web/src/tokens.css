@@ -1,0 +1,109 @@
+﻿:root {
+  color-scheme: light;
+  --bg: #f5f6fa;
+  --workspace: #f8f9fc;
+  --sidebar: #f1f2f8;
+  --surface: #fff;
+  --surface-alt: #f7f8fc;
+  --text: #171c35;
+  --muted: #556079;
+  --dim: #606b83;
+  --border: #dce0eb;
+  --control-border: #8089a2;
+  --accent: #4338ca;
+  --primary: #4f46e5;
+  --strong: #3730a3;
+  --on-accent: #fff;
+  --tint: #ebedff;
+  --focus: #4f46e5;
+  --hover: #eef0f8;
+  --disabled: #e9ebf2;
+  --disabled-text: #5d6680;
+  --success: #21714e;
+  --warning: #855009;
+  --danger: #a6334e;
+  --info: #345baa;
+  --chart-0: #6358df;
+  --chart-1: #7966cb;
+  --chart-2: #4338ca;
+  --chart-3: #2a9270;
+  --chart-4: #9c7489;
+  --shadow: 0 1px 2px #2434540d;
+  --overlay: #12204058;
+  --radius: 10px;
+  --small-radius: 7px;
+  --sidebar-width: 218px;
+  font:
+    14px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #11131e;
+  --workspace: #151724;
+  --sidebar: #10121c;
+  --surface: #1b1e2c;
+  --surface-alt: #202437;
+  --text: #f0f1fa;
+  --muted: #b3bad6;
+  --dim: #a4adcd;
+  --border: #363b53;
+  --control-border: #777fa5;
+  --accent: #a9afff;
+  --primary: #a0a7ff;
+  --strong: #c3c7ff;
+  --on-accent: #171734;
+  --tint: #2e3057;
+  --focus: #a6afff;
+  --hover: #24283e;
+  --disabled: #262a3d;
+  --disabled-text: #a1aad0;
+  --success: #83d6ae;
+  --warning: #edc278;
+  --danger: #ff9caf;
+  --info: #9bbaff;
+  --chart-0: #8b85f4;
+  --chart-1: #ae94ed;
+  --chart-2: #a2a8ff;
+  --chart-3: #63c39b;
+  --chart-4: #c6a0b6;
+  --shadow: 0 1px 2px #090a1466;
+  --overlay: #070912a8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]),
+  :root[data-theme='system'] {
+    color-scheme: dark;
+    --bg: #11131e;
+    --workspace: #151724;
+    --sidebar: #10121c;
+    --surface: #1b1e2c;
+    --surface-alt: #202437;
+    --text: #f0f1fa;
+    --muted: #b3bad6;
+    --dim: #a4adcd;
+    --border: #363b53;
+    --control-border: #777fa5;
+    --accent: #a9afff;
+    --primary: #a0a7ff;
+    --strong: #c3c7ff;
+    --on-accent: #171734;
+    --tint: #2e3057;
+    --focus: #a6afff;
+    --hover: #24283e;
+    --disabled: #262a3d;
+    --disabled-text: #a1aad0;
+    --success: #83d6ae;
+    --warning: #edc278;
+    --danger: #ff9caf;
+    --info: #9bbaff;
+    --chart-0: #8b85f4;
+    --chart-1: #ae94ed;
+    --chart-2: #a2a8ff;
+    --chart-3: #63c39b;
+    --chart-4: #c6a0b6;
+    --shadow: 0 1px 2px #090a1466;
+    --overlay: #070912a8;
+  }
+}
