@@ -1,6 +1,6 @@
 # Relavix CRM
 
-Relavix CRM is a web application for managing sales relationships. It supports accounts, organization membership, invitations and shared customer records for leads, contacts and companies.
+Relavix CRM is a web application for managing customer relationships, sales pipelines and follow-up work. Each organization has its own leads, contacts, companies, deals, tasks, notes, reports and history.
 
 ## Set up on Windows
 
@@ -50,6 +50,14 @@ Run `npm.cmd run dev:api` and `npm.cmd run dev:web` in separate terminals. Resta
 | `GET /api/openapi.json` | OpenAPI document                                                           |
 
 The web dev server forwards `/api` to `127.0.0.1:43101`. Exported environment variables take precedence over the root `.env`. Set `APP_ORIGIN` to the exact browser origin, with no trailing slash. It defaults to `http://127.0.0.1:43100`. Use an HTTPS origin for production configuration. Browser mutations require the configured origin and `X-Relavix-Request: 1`.
+
+### Workspace and appearance
+
+Use **Appearance** in the header to select System, Light or Dark. The preference stays in the browser. On narrow screens, open the sidebar with the navigation button. Use the account menu to open your profile or sign out. Record details and editing open in a drawer, and archive confirmations keep the record name visible before the change.
+
+For a local walkthrough, create a fictional organization and add a company, a contact and a lead. Link a deal to the company, move it on Pipeline and add a related task or note. Check **Overview** and **Reports** for the resulting totals, and use **View activity** on a record to verify the change. An owner or admin can review organization changes in **Audit log**.
+
+See [ADR 006](docs/architecture/ADR-006-workspace-interface.md) for the frontend design and integration boundaries.
 
 ### Invite a teammate locally
 
