@@ -1,5 +1,6 @@
 import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
+import { Icon, PageHeader } from './design';
 import {
   OrganizationPageError,
   OrganizationPagination,
@@ -40,7 +41,7 @@ function RoleForm({
   }
 
   return (
-    <form className="inline-form" onSubmit={submit}>
+    <form className="insight-action-form" onSubmit={submit}>
       <label>
         Role for {member.displayName}
         <select name="role" defaultValue={member.role} disabled={disabled}>
@@ -48,7 +49,7 @@ function RoleForm({
           <option value="ADMIN">Admin</option>
         </select>
       </label>
-      <button type="submit" disabled={disabled}>
+      <button className="ui-secondary" type="submit" disabled={disabled}>
         Save role
       </button>
     </form>
@@ -129,8 +130,8 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
   if (!roster.data) {
     return (
       <>
-        <div className="panel">
-          <p role="status">Loading the team…</p>
+        <div className="ui-state" role="status">
+          Loading the team…
         </div>
         {pages}
       </>
@@ -139,7 +140,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
   if (roster.data.length === 0) {
     return (
       <>
-        <p>
+        <p className="ui-empty">
           {roster.pageNumber === 1
             ? 'No team members.'
             : 'No more team members.'}
@@ -150,14 +151,16 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
   }
 
   return (
-    <>
+    <div className="insight-admin">
       {status === 'failed' && (
-        <p role="alert">
+        <p className="insight-feedback" role="alert">
           Could not update the team. Check permissions and try again.
         </p>
       )}
-      <p role="status">{status === 'saved' ? 'Team updated.' : ''}</p>
-      <ul className="record-list">
+      <p className="insight-feedback" role="status">
+        {status === 'saved' ? 'Team updated.' : ''}
+      </p>
+      <ul className="insight-card insight-roster">
         {roster.data.map((member) => {
           const ownMembership = member.userId === scope.userId;
           const actions = memberActions(
@@ -168,56 +171,62 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
           const selected =
             confirmation?.membershipId === member.id ? confirmation : null;
           return (
-            <li className="panel" key={member.id}>
-              <h2>
-                {member.displayName}
-                {ownMembership ? ' (you)' : ''}
-              </h2>
-              <p>{member.email}</p>
-              <p>{roleLabels[member.role]}</p>
-              {actions.changeRole && (
-                <RoleForm
-                  key={member.role}
-                  member={member}
-                  disabled={busy}
-                  save={(role) =>
-                    void applyChange({
-                      kind: 'role',
-                      membershipId: member.id,
-                      role,
-                    })
-                  }
-                />
-              )}
-              <div className="record-actions">
-                {actions.remove && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      setConfirmation({
-                        kind: 'remove',
-                        membershipId: member.id,
-                      })
-                    }
-                  >
-                    Remove member
-                  </button>
-                )}
-                {actions.transferOwnership && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      setConfirmation({
-                        kind: 'transfer',
-                        membershipId: member.id,
-                      })
-                    }
-                  >
-                    Transfer ownership
-                  </button>
-                )}
+            <li key={member.id}>
+              <div className="insight-person">
+                <div className="insight-person-info">
+                  <h2>
+                    {member.displayName}
+                    {ownMembership ? ' (you)' : ''}
+                  </h2>
+                  <p>{member.email}</p>
+                </div>
+                <span className="ui-badge">{roleLabels[member.role]}</span>
+                <div className="insight-actions">
+                  {actions.changeRole && (
+                    <RoleForm
+                      key={member.role}
+                      member={member}
+                      disabled={busy}
+                      save={(role) =>
+                        void applyChange({
+                          kind: 'role',
+                          membershipId: member.id,
+                          role,
+                        })
+                      }
+                    />
+                  )}
+                  {actions.remove && (
+                    <button
+                      className="ui-secondary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        setConfirmation({
+                          kind: 'remove',
+                          membershipId: member.id,
+                        })
+                      }
+                    >
+                      Remove member
+                    </button>
+                  )}
+                  {actions.transferOwnership && (
+                    <button
+                      className="ui-secondary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        setConfirmation({
+                          kind: 'transfer',
+                          membershipId: member.id,
+                        })
+                      }
+                    >
+                      Transfer ownership
+                    </button>
+                  )}
+                </div>
               </div>
               {selected && (
                 <div
@@ -232,6 +241,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                   </p>
                   <div className="record-actions">
                     <button
+                      className="ui-primary"
                       type="button"
                       disabled={busy}
                       onClick={() => void applyChange(selected)}
@@ -241,6 +251,7 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
                         : 'Confirm removal'}
                     </button>
                     <button
+                      className="ui-secondary"
                       type="button"
                       disabled={busy}
                       onClick={() => setConfirmation(null)}
@@ -255,18 +266,22 @@ function TeamRoster({ scope }: { scope: OrganizationScope }) {
         })}
       </ul>
       {pages}
-    </>
+    </div>
   );
 }
 
 export function TeamPage({ scope }: { scope: OrganizationScope }) {
   return (
     <>
-      <h1>Team</h1>
+      <PageHeader
+        title="Team"
+        description="Manage access to this organization."
+      />
       {canManageTeam(scope.membership.role) ? (
         <TeamRoster scope={scope} />
       ) : (
-        <div className="panel">
+        <div className="ui-empty">
+          <Icon name="shield" />
           <p>Owners and admins can view and manage the team.</p>
           <p>Your role in {scope.membership.organizationName} is Member.</p>
         </div>

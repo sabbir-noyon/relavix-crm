@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
+import { Icon, PageHeader } from './design';
 import {
   type OrganizationScope,
   RetryPanel,
@@ -66,19 +67,29 @@ export function OrganizationSettings({ scope }: { scope: OrganizationScope }) {
 
   return (
     <>
-      <h1>Organization settings</h1>
+      <PageHeader title="Organization settings" />
       {organization.isError ? (
         <RetryPanel
           message="Could not open these settings."
           retry={() => void organization.refetch()}
         />
       ) : organization.data ? (
-        <div className="panel">
-          <dl>
-            <dt>Organization name</dt>
-            <dd>{organization.data.name}</dd>
-            <dt>Your role</dt>
-            <dd>{roleLabels[organization.data.role]}</dd>
+        <section className="insight-card insight-admin">
+          <div className="insight-admin-header">
+            <span className="insight-admin-icon">
+              <Icon name="settings" />
+            </span>
+            <h2>Organization details</h2>
+          </div>
+          <dl className="insight-organization">
+            <div>
+              <dt>Organization name</dt>
+              <dd>{organization.data.name}</dd>
+            </div>
+            <div>
+              <dt>Your role</dt>
+              <dd>{roleLabels[organization.data.role]}</dd>
+            </div>
           </dl>
           {scope.membership.role === 'OWNER' &&
             organization.data.role === 'OWNER' && (
@@ -95,24 +106,28 @@ export function OrganizationSettings({ scope }: { scope: OrganizationScope }) {
                   />
                 </label>
                 {(status === 'invalid' || status === 'failed') && (
-                  <p role="alert">
+                  <p className="insight-feedback" role="alert">
                     {status === 'invalid'
                       ? 'Use an organization name between 1 and 120 characters.'
                       : 'Could not save organization settings.'}
                   </p>
                 )}
-                <p role="status">
+                <p className="insight-feedback" role="status">
                   {status === 'saved' ? 'Organization settings saved.' : ''}
                 </p>
-                <button type="submit" disabled={status === 'pending'}>
+                <button
+                  className="ui-primary"
+                  type="submit"
+                  disabled={status === 'pending'}
+                >
                   Save settings
                 </button>
               </form>
             )}
-        </div>
+        </section>
       ) : (
-        <div className="panel">
-          <p role="status">Loading organization settings…</p>
+        <div className="ui-state" role="status">
+          Loading organization settings…
         </div>
       )}
     </>

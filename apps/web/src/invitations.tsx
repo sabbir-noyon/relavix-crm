@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { ApiError } from './api';
+import { Icon, PageHeader } from './design';
 import { invitationLink } from './invitation-link';
 import {
   OrganizationPageError,
@@ -134,9 +135,21 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
   }
 
   return (
-    <>
-      <div className="panel">
-        <form className="form-grid" onSubmit={(event) => void create(event)}>
+    <div className="insight-admin">
+      <section className="insight-card">
+        <div className="insight-admin-header">
+          <span className="insight-admin-icon">
+            <Icon name="mail" />
+          </span>
+          <div>
+            <h2>New invitation</h2>
+            <p>Create a link to share with the invited person.</p>
+          </div>
+        </div>
+        <form
+          className="insight-action-form"
+          onSubmit={(event) => void create(event)}
+        >
           <label>
             Invitee email address
             <input type="email" name="email" required />
@@ -148,12 +161,16 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
               {role === 'OWNER' && <option value="ADMIN">Admin</option>}
             </select>
           </label>
-          <button type="submit" disabled={busy || !invitations.data}>
+          <button
+            className="ui-primary"
+            type="submit"
+            disabled={busy || !invitations.data}
+          >
             Create invitation
           </button>
         </form>
         {created && (
-          <div className="form-grid invitation-link">
+          <div className="insight-link">
             <label>
               Invitation link
               <input
@@ -162,66 +179,95 @@ function InvitationManager({ scope }: { scope: OrganizationScope }) {
                 onFocus={(event) => event.currentTarget.select()}
               />
             </label>
-            <button type="button" onClick={() => void copyLink(created.link)}>
+            <button
+              className="ui-secondary"
+              type="button"
+              onClick={() => void copyLink(created.link)}
+            >
               Copy invitation link
             </button>
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
-        <p role="status">{message}</p>
-      </div>
+        {error && (
+          <p className="insight-feedback" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="insight-feedback" role="status">
+          {message}
+        </p>
+      </section>
       {!invitations.data ? (
-        <p role="status">Loading invitations…</p>
+        <div className="ui-state" role="status">
+          Loading invitations…
+        </div>
       ) : invitations.data.length === 0 ? (
-        <p>
+        <p className="ui-empty">
           {invitations.pageNumber === 1
             ? 'No invitations have been created.'
             : 'No more invitations.'}
         </p>
       ) : (
-        <ul className="record-list">
+        <ul className="insight-card insight-invitations">
           {invitations.data.map((invitation) => {
             const status = invitationStatus(invitation);
             return (
-              <li className="panel" key={invitation.id}>
-                <h2>{invitation.email}</h2>
-                <p>
-                  {roleLabels[invitation.role]} · {status}
-                </p>
-                <p>
-                  Expires{' '}
-                  <time dateTime={invitation.expiresAt}>
-                    {new Date(invitation.expiresAt).toLocaleString()}
-                  </time>
-                </p>
-                {status === 'Pending' &&
-                  canManageInvitation(role, invitation.role) && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void revoke(invitation.id)}
-                    >
-                      Revoke invitation
-                    </button>
-                  )}
+              <li className="insight-invitation" key={invitation.id}>
+                <div className="insight-person-info">
+                  <h2>{invitation.email}</h2>
+                  <p>
+                    {roleLabels[invitation.role]} · Expires{' '}
+                    <time dateTime={invitation.expiresAt}>
+                      {new Date(invitation.expiresAt).toLocaleString()}
+                    </time>
+                  </p>
+                </div>
+                <div className="insight-actions">
+                  <span
+                    className="ui-badge insight-badge"
+                    data-tone={
+                      status === 'Accepted'
+                        ? 'success'
+                        : status === 'Pending'
+                          ? 'warning'
+                          : undefined
+                    }
+                  >
+                    {status}
+                  </span>
+                  {status === 'Pending' &&
+                    canManageInvitation(role, invitation.role) && (
+                      <button
+                        className="ui-secondary"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void revoke(invitation.id)}
+                      >
+                        Revoke invitation
+                      </button>
+                    )}
+                </div>
               </li>
             );
           })}
         </ul>
       )}
       {pages}
-    </>
+    </div>
   );
 }
 
 export function InvitationsPage({ scope }: { scope: OrganizationScope }) {
   return (
     <>
-      <h1>Invitations</h1>
+      <PageHeader
+        title="Invitations"
+        description="Invite people to join this organization."
+      />
       {canManageTeam(scope.membership.role) ? (
         <InvitationManager scope={scope} />
       ) : (
-        <div className="panel">
+        <div className="ui-empty">
           <p>Owners and admins can manage invitations.</p>
         </div>
       )}
