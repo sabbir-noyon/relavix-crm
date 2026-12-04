@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { type CustomerAssignee, readCustomerAssignees } from './customer-api';
+import { Icon, PageHeader, RecordOverlay } from './design';
 import {
   OrganizationPageError,
   OrganizationPagination,
@@ -27,11 +28,26 @@ import { useSalesAction } from './sales-action';
 import { SalesFilterForm } from './sales-filters';
 import { SalesForm } from './sales-form';
 import { SalesDetails, SalesTable } from './sales-table';
+import './sales.css';
 
 const labels = {
-  deals: { title: 'Deals', singular: 'deal' },
-  tasks: { title: 'Tasks', singular: 'task' },
-  notes: { title: 'Notes', singular: 'note' },
+  deals: {
+    title: 'Deals',
+    singular: 'deal',
+    description:
+      'Track opportunities, expected close dates, and customer relationships.',
+  },
+  tasks: {
+    title: 'Tasks',
+    singular: 'task',
+    description: 'Prioritize and follow up on work across your organization.',
+  },
+  notes: {
+    title: 'Notes',
+    singular: 'note',
+    description:
+      'Keep customer conversations and work context with the related records.',
+  },
 };
 
 type Editor =
@@ -66,11 +82,6 @@ function SalesResults({
     filters,
   );
   const [editor, setEditor] = useState<Editor | null>(null);
-  const confirmHeading = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    if (editor?.mode === 'archive') confirmHeading.current?.focus();
-  }, [editor]);
 
   function setMode(next: Editor | null) {
     action.reset();
@@ -92,41 +103,62 @@ function SalesResults({
     );
   }
 
-  return (
-    <section aria-label={`${title} results`}>
-      {!filters.archived && !editor && (
+  const feedback = action.problem && (
+    <div className="sales-feedback">
+      <p role="alert">{action.problem.message}</p>
+      {action.problem.conflict && (
         <button
+          className="ui-secondary"
           type="button"
-          disabled={action.busy}
-          onClick={() => setMode({ mode: 'create' })}
+          onClick={() => {
+            setMode(null);
+            void list.restart();
+          }}
         >
-          New {singular}
+          Refresh records
         </button>
       )}
-      <p role="status">{action.notice}</p>
-      {action.problem && (
+    </div>
+  );
+
+  return (
+    <section className="sales-results" aria-label={`${title} results`}>
+      <div className="sales-results-header">
         <div>
-          <p role="alert">{action.problem.message}</p>
-          {action.problem.conflict && (
-            <button
-              type="button"
-              onClick={() => {
-                setMode(null);
-                void list.restart();
-              }}
-            >
-              Refresh records
-            </button>
+          <h2>{filters.archived ? `Archived ${kind}` : `Active ${kind}`}</h2>
+          {list.data && !list.isError && (
+            <span className="ui-badge">{list.data.length} shown</span>
           )}
         </div>
-      )}
+        {!filters.archived && (
+          <button
+            className="ui-primary"
+            type="button"
+            disabled={action.busy}
+            onClick={() => setMode({ mode: 'create' })}
+          >
+            <Icon name="plus" /> New {singular}
+          </button>
+        )}
+      </div>
+      <p className="sales-notice" role="status">
+        {action.notice}
+      </p>
+      {!editor && feedback}
       {editor?.mode === 'archive' && (
-        <section className="panel customer-editor">
-          <h2 tabIndex={-1} ref={confirmHeading}>
-            Archive {editor.record.title}?
-          </h2>
-          <div className="record-actions">
+        <RecordOverlay
+          title={`Archive ${editor.record.title}?`}
+          variant="dialog"
+          dismissible={!action.busy}
+          onClose={() => setMode(null)}
+        >
+          <p className="sales-overlay-copy">
+            You can restore this {singular} from the archived view.
+          </p>
+          {feedback}
+          <div className="sales-actions sales-editor-actions">
             <button
+              className="ui-primary sales-danger"
               type="button"
               disabled={action.busy}
               onClick={() =>
@@ -136,9 +168,10 @@ function SalesResults({
                 )
               }
             >
-              Confirm archive
+              {action.busy ? 'Archiving…' : 'Confirm archive'}
             </button>
             <button
+              className="ui-secondary"
               type="button"
               disabled={action.busy}
               onClick={() => setMode(null)}
@@ -146,32 +179,46 @@ function SalesResults({
               Cancel
             </button>
           </div>
-        </section>
+        </RecordOverlay>
       )}
       {editor?.mode === 'view' && (
-        <SalesDetails
+        <RecordOverlay
           key={editor.record.id}
-          kind={kind}
-          record={editor.record}
-          assignees={assignees}
-          close={() => setMode(null)}
-        />
+          title={editor.record.title}
+          onClose={() => setMode(null)}
+        >
+          <SalesDetails
+            kind={kind}
+            record={editor.record}
+            assignees={assignees}
+            close={() => setMode(null)}
+          />
+        </RecordOverlay>
       )}
       {(editor?.mode === 'create' || editor?.mode === 'edit') && (
-        <SalesForm
-          key={editor.mode === 'edit' ? editor.record.id : 'new'}
-          scope={scope}
-          kind={kind}
-          singular={singular}
-          stages={stages}
-          record={editor.mode === 'edit' ? editor.record : undefined}
-          assignees={assignees}
-          assigneeError={assigneeError}
-          retryAssignees={retryAssignees}
-          busy={action.busy}
-          save={save}
-          close={() => setMode(null)}
-        />
+        <RecordOverlay
+          title={
+            editor.mode === 'edit' ? `Edit ${singular}` : `Create ${singular}`
+          }
+          dismissible={!action.busy}
+          onClose={() => setMode(null)}
+        >
+          {feedback}
+          <SalesForm
+            key={editor.mode === 'edit' ? editor.record.id : 'new'}
+            scope={scope}
+            kind={kind}
+            singular={singular}
+            stages={stages}
+            record={editor.mode === 'edit' ? editor.record : undefined}
+            assignees={assignees}
+            assigneeError={assigneeError}
+            retryAssignees={retryAssignees}
+            busy={action.busy}
+            save={save}
+            close={() => setMode(null)}
+          />
+        </RecordOverlay>
       )}
       {list.isError ? (
         <OrganizationPageError
@@ -179,9 +226,11 @@ function SalesResults({
           message={`Could not load ${kind}.`}
         />
       ) : !list.data ? (
-        <p role="status">Loading {kind}…</p>
+        <p className="ui-state" role="status">
+          Loading {kind}…
+        </p>
       ) : list.data.length === 0 ? (
-        <p>
+        <p className="ui-empty">
           {list.pageNumber > 1
             ? `No more ${kind}.`
             : `No ${kind} match these filters.`}
@@ -245,13 +294,18 @@ function SalesRecords({
   const options = assignees.isError ? undefined : assignees.data;
 
   return (
-    <>
-      <h1>{labels[kind].title}</h1>
-      {kind === 'deals' && (
-        <p>
-          <Link to="/pipeline">View pipeline</Link>
-        </p>
-      )}
+    <div className="sales-surface">
+      <PageHeader
+        title={labels[kind].title}
+        description={labels[kind].description}
+        actions={
+          kind === 'deals' && (
+            <Link className="ui-secondary" to="/pipeline">
+              <Icon name="pipeline" /> View pipeline
+            </Link>
+          )
+        }
+      />
       <SalesFilterForm
         scope={scope}
         kind={kind}
@@ -274,7 +328,7 @@ function SalesRecords({
         assigneeError={assignees.isError}
         retryAssignees={() => void assignees.refetch()}
       />
-    </>
+    </div>
   );
 }
 
@@ -282,17 +336,19 @@ export function DealsPage({ scope }: { scope: OrganizationScope }) {
   const pipeline = useOrganizationResource(scope, 'pipeline', readPipeline);
   if (pipeline.isError || !pipeline.data) {
     return (
-      <>
-        <h1>Deals</h1>
+      <div className="sales-surface">
+        <PageHeader title="Deals" description={labels.deals.description} />
         {pipeline.isError ? (
           <RetryPanel
             message="Could not load the pipeline."
             retry={() => void pipeline.refetch()}
           />
         ) : (
-          <p role="status">Loading pipeline…</p>
+          <p className="ui-state" role="status">
+            Loading pipeline…
+          </p>
         )}
-      </>
+      </div>
     );
   }
   return (

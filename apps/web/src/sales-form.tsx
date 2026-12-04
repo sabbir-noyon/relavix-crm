@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { type CustomerAssignee } from './customer-api';
 import { type OrganizationScope } from './organization-scope';
 import { canManageTeam } from './roles';
@@ -127,17 +127,13 @@ export function SalesForm({
       : initial(relatedKinds).filter(({ choice }) => choice);
   });
   const [validation, setValidation] = useState('');
-  const heading = useRef<HTMLHeadingElement>(null);
   const manager = canManageTeam(scope.membership.role);
   const title = record ? `Edit ${singular}` : `Create ${singular}`;
   const existingAssignee = record?.assigneeId;
 
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const input = readSalesForm(
       kind,
       new FormData(event.currentTarget),
@@ -167,12 +163,10 @@ export function SalesForm({
   }
 
   return (
-    <section className="panel customer-editor" aria-label={title}>
-      <h2 tabIndex={-1} ref={heading}>
-        {title}
-      </h2>
-      <form className="form-grid" autoComplete="off" onSubmit={submit}>
-        <label>
+    <form className="sales-editor-form" autoComplete="off" onSubmit={submit}>
+      <fieldset className="sales-form-fields" disabled={busy}>
+        <legend className="sales-visually-hidden">{title}</legend>
+        <label className="sales-field-wide">
           Title
           <input
             name="title"
@@ -229,7 +223,7 @@ export function SalesForm({
         )}
         {kind === 'tasks' && (
           <>
-            <label>
+            <label className="sales-field-wide">
               Description
               <textarea
                 name="description"
@@ -273,7 +267,7 @@ export function SalesForm({
           </>
         )}
         {kind === 'notes' && (
-          <label>
+          <label className="sales-field-wide">
             Note body
             <textarea
               name="body"
@@ -313,22 +307,35 @@ export function SalesForm({
               </select>
             </label>
             {assigneeError && (
-              <button type="button" onClick={retryAssignees}>
+              <button
+                className="ui-secondary"
+                type="button"
+                onClick={retryAssignees}
+              >
                 Retry assignees
               </button>
             )}
           </>
         )}
-        {validation && <p role="alert">{validation}</p>}
-        <div className="record-actions">
-          <button type="submit" disabled={busy}>
-            {busy ? 'Saving…' : record ? 'Save changes' : title}
-          </button>
-          <button type="button" disabled={busy} onClick={close}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </section>
+        {validation && (
+          <p className="sales-field-wide sales-feedback" role="alert">
+            {validation}
+          </p>
+        )}
+      </fieldset>
+      <div className="sales-actions sales-editor-actions">
+        <button className="ui-primary" type="submit" disabled={busy}>
+          {busy ? 'Saving…' : record ? 'Save changes' : title}
+        </button>
+        <button
+          className="ui-secondary"
+          type="button"
+          disabled={busy}
+          onClick={close}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

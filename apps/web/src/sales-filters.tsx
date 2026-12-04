@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { type CustomerAssignee } from './customer-api';
+import { Icon } from './design';
 import { type OrganizationScope } from './organization-scope';
 import {
   type PipelineStage,
@@ -71,7 +72,7 @@ export function SalesFilterForm({
 
   return (
     <form
-      className="panel form-grid customer-filters"
+      className="sales-filters"
       aria-label="Record filters"
       onSubmit={filter}
       onReset={() => {
@@ -82,7 +83,12 @@ export function SalesFilterForm({
     >
       <label>
         Search records
-        <input type="search" name="q" maxLength={160} />
+        <input
+          type="search"
+          name="q"
+          maxLength={160}
+          placeholder={`Search ${kind}`}
+        />
       </label>
       <label>
         Record state
@@ -202,11 +208,12 @@ export function SalesFilterForm({
           )}
         </>
       )}
-      <div className="record-actions">
-        <button type="submit" disabled={busy}>
+      <div className="sales-actions">
+        <button className="ui-primary" type="submit" disabled={busy}>
+          <Icon name="search" />
           Apply filters
         </button>
-        <button type="reset" disabled={busy}>
+        <button className="ui-secondary" type="reset" disabled={busy}>
           Clear filters
         </button>
       </div>

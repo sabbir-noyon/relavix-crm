@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
 import { RecordActivityLink } from './activity-link';
 import { type CustomerAssignee } from './customer-api';
+import { Icon } from './design';
+import { formatMoneyAmount } from './money';
 import { type OrganizationScope } from './organization-scope';
 import { canManageTeam } from './roles';
 import { type SalesKind, type SalesRecord } from './sales-api';
@@ -17,7 +18,7 @@ export function canEditSalesRecord(
   );
 }
 
-function assigneeName(
+export function assigneeName(
   record: SalesRecord,
   assignees: CustomerAssignee[] | undefined,
 ) {
@@ -32,7 +33,12 @@ function recordFields(record: SalesRecord, kind: SalesKind) {
   if (kind === 'deals')
     return [
       ['Stage', record.stage?.name],
-      ['Value', record.value && `${record.currency} ${record.value}`],
+      [
+        'Value',
+        record.value &&
+          record.currency &&
+          `${record.currency} ${formatMoneyAmount(record.value)}`,
+      ],
       ['Expected close date', record.expectedCloseDate],
     ] as const;
   if (kind === 'tasks')
@@ -45,7 +51,7 @@ function recordFields(record: SalesRecord, kind: SalesKind) {
       ],
       ['Due date', record.dueDate],
     ] as const;
-  return [];
+  return [['Author', record.author?.displayName]] as const;
 }
 
 export function SalesDetails({
@@ -59,15 +65,10 @@ export function SalesDetails({
   assignees: CustomerAssignee[] | undefined;
   close: () => void;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
   const fields = [
     ...recordFields(record, kind),
     ['Assigned to', assigneeName(record, assignees)],
     ['Description', record.description],
-    ['Author', record.author?.displayName],
     ['Note body', record.body],
     ...relatedKinds.map((kind) => {
       const target = recordRelation(record, kind);
@@ -78,15 +79,19 @@ export function SalesDetails({
     }),
   ] as const;
   return (
-    <section className="panel customer-editor" aria-label={record.title}>
-      <h2 ref={heading} tabIndex={-1}>
-        {record.title}
-      </h2>
-      <dl className="customer-details">
+    <div className="sales-detail">
+      <dl className="sales-details-grid">
         {fields.map(
           ([label, value]) =>
             value && (
-              <div key={label}>
+              <div
+                key={label}
+                className={
+                  label === 'Note body' || label === 'Description'
+                    ? 'sales-detail-long'
+                    : undefined
+                }
+              >
                 <dt>{label}</dt>
                 <dd>{value}</dd>
               </div>
@@ -103,13 +108,13 @@ export function SalesDetails({
           </div>
         )}
       </dl>
-      <div className="record-actions">
+      <div className="sales-actions sales-detail-actions">
         <RecordActivityLink kind={kind} record={record} />
-        <button type="button" onClick={close}>
+        <button className="ui-secondary" type="button" onClick={close}>
           Close details
         </button>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -142,7 +147,7 @@ export function SalesTable({
   const columns = rows[0] ? recordFields(rows[0], kind) : [];
   return (
     <div
-      className="customer-table"
+      className="sales-table-region"
       tabIndex={0}
       role="region"
       aria-label={`${title} table`}
@@ -165,61 +170,92 @@ export function SalesTable({
             const editable = canEditSalesRecord(scope, record);
             return (
               <tr key={record.id}>
-                <th scope="row">{record.title}</th>
+                <th scope="row">
+                  {record.title}
+                  {record.company?.name && kind === 'deals' && (
+                    <span>{record.company.name}</span>
+                  )}
+                </th>
                 {recordFields(record, kind).map(([name, value]) => (
-                  <td key={name}>{value || '—'}</td>
+                  <td
+                    key={name}
+                    className={
+                      name === 'Value' ? 'sales-money-cell' : undefined
+                    }
+                  >
+                    {value &&
+                    (name === 'Stage' ||
+                      name === 'Status' ||
+                      name === 'Priority') ? (
+                      <span
+                        className="ui-badge sales-record-badge"
+                        data-tone={
+                          name === 'Priority' ? record.priority : record.status
+                        }
+                      >
+                        {value}
+                      </span>
+                    ) : (
+                      value || '—'
+                    )}
+                  </td>
                 ))}
                 <td>{assigneeName(record, assignees)}</td>
                 <td>
-                  <div className="customer-row-actions">
+                  <div className="sales-table-actions">
                     <button
+                      className="ui-secondary"
                       type="button"
                       aria-label={`View ${record.title}`}
                       disabled={busy}
                       onClick={() => view(record)}
                     >
-                      View
+                      View <Icon name="chevron-right" size={13} />
                     </button>
                     {editable && (
                       <button
+                        className="ui-secondary"
                         type="button"
                         aria-label={`Edit ${record.title}`}
                         disabled={busy}
                         onClick={() => edit(record)}
                       >
-                        Edit
+                        <Icon name="edit" size={13} /> Edit
                       </button>
                     )}
                     {editable &&
                       kind === 'tasks' &&
                       record.status === 'OPEN' && (
                         <button
+                          className="ui-secondary"
                           type="button"
                           aria-label={`Complete ${record.title}`}
                           disabled={busy}
                           onClick={() => complete(record)}
                         >
-                          Complete
+                          <Icon name="check" size={13} /> Complete
                         </button>
                       )}
                     {manager &&
                       (record.archivedAt ? (
                         <button
+                          className="ui-secondary"
                           type="button"
                           aria-label={`Restore ${record.title}`}
                           disabled={busy}
                           onClick={() => restore(record)}
                         >
-                          Restore
+                          <Icon name="restore" size={13} /> Restore
                         </button>
                       ) : (
                         <button
+                          className="ui-secondary"
                           type="button"
                           aria-label={`Archive ${record.title}`}
                           disabled={busy}
                           onClick={() => archive(record)}
                         >
-                          Archive
+                          <Icon name="archive" size={13} /> Archive
                         </button>
                       ))}
                   </div>

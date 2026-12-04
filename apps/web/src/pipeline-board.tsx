@@ -1,6 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { type CustomerAssignee, readCustomerAssignees } from './customer-api';
+import { Icon, PageHeader } from './design';
+import { formatMoneyAmount } from './money';
 import {
   OrganizationPageError,
   OrganizationPagination,
@@ -15,13 +18,16 @@ import {
 import { useSalesAction } from './sales-action';
 import {
   type PipelineStage,
+  type SalesFilters,
   type SalesRecord,
+  currencies,
   moveDealStage,
   readPipeline,
   readSalesRecords,
 } from './sales-api';
-import { canEditSalesRecord } from './sales-table';
-import { allowedStages } from './sales-values';
+import { assigneeName, canEditSalesRecord } from './sales-table';
+import { allowedStages, selectedValue } from './sales-values';
+import './sales.css';
 
 function StageMoveForm({
   stage,
@@ -39,14 +45,16 @@ function StageMoveForm({
   const [selected, setSelected] = useState(stage.id);
   return (
     <form
-      className="form-grid"
+      className="sales-stage-move"
       onSubmit={(event) => {
         event.preventDefault();
         if (selected !== stage.id) move(selected);
       }}
     >
       <label>
-        Next stage for {record.title}
+        <span className="sales-visually-hidden">
+          Next stage for {record.title}
+        </span>
         <select
           value={selected}
           disabled={busy}
@@ -54,12 +62,16 @@ function StageMoveForm({
         >
           {allowedStages(stage, stages).map(({ id, name }) => (
             <option key={id} value={id}>
-              {name}
+              {id === stage.id ? 'Move to…' : name}
             </option>
           ))}
         </select>
       </label>
-      <button type="submit" disabled={busy || selected === stage.id}>
+      <button
+        className="ui-secondary"
+        type="submit"
+        disabled={busy || selected === stage.id}
+      >
         Move stage
       </button>
     </form>
@@ -70,13 +82,18 @@ function PipelineColumn({
   scope,
   stage,
   stages,
+  criteria,
+  assignees,
 }: {
   scope: OrganizationScope;
   stage: PipelineStage;
   stages: PipelineStage[];
+  criteria: SalesFilters;
+  assignees: CustomerAssignee[] | undefined;
 }) {
   const client = useQueryClient();
-  const filters = { stageId: stage.id };
+  const heading = useRef<HTMLHeadingElement>(null);
+  const filters = { ...criteria, stageId: stage.id };
   const deals = useOrganizationPage(
     scope,
     'deals',
@@ -89,35 +106,55 @@ function PipelineColumn({
     void action.run(
       () => moveDealStage(scope.membership.organizationId, record, stageId),
       'Deal moved.',
-      () =>
-        Promise.all([
+      async () => {
+        await Promise.all([
           deals.restart(),
           client.invalidateQueries({
-            queryKey: [...organizationKey(scope, 'deals'), { stageId }],
+            queryKey: [
+              ...organizationKey(scope, 'deals'),
+              { ...criteria, stageId },
+            ],
           }),
-        ]),
+        ]);
+        heading.current?.focus();
+      },
     );
   }
 
   return (
-    <section className="pipeline-stage" aria-label={stage.name}>
-      <h2>{stage.name}</h2>
-      <p role="status">{action.notice}</p>
+    <section
+      className="sales-lane"
+      data-stage-kind={stage.kind}
+      aria-label={stage.name}
+    >
+      <header className="sales-lane-heading">
+        <h2 ref={heading} tabIndex={-1}>
+          {stage.name}
+        </h2>
+        {deals.data && !deals.isError && (
+          <span className="ui-badge">{deals.data.length} shown</span>
+        )}
+      </header>
+      <p className="sales-notice" role="status">
+        {action.notice}
+      </p>
       {action.problem && (
-        <>
+        <div className="sales-feedback">
           <p role="alert">{action.problem.message}</p>
           {action.problem.conflict && (
             <button
               type="button"
+              className="ui-secondary"
               onClick={() => {
                 action.reset();
                 void deals.restart();
+                heading.current?.focus();
               }}
             >
               Refresh deals
             </button>
           )}
-        </>
+        </div>
       )}
       {deals.isError ? (
         <OrganizationPageError
@@ -125,25 +162,51 @@ function PipelineColumn({
           message={`Could not load deals in ${stage.name}.`}
         />
       ) : !deals.data ? (
-        <p role="status">Loading deals…</p>
+        <p className="ui-state" role="status">
+          Loading deals…
+        </p>
       ) : deals.data.length === 0 ? (
-        <p>{deals.pageNumber === 1 ? 'No deals.' : 'No more deals.'}</p>
+        <p className="sales-lane-empty">
+          {deals.pageNumber === 1 ? 'No deals match.' : 'No more deals.'}
+        </p>
       ) : (
-        <ul className="record-list">
+        <ul
+          className="sales-lane-cards"
+          tabIndex={deals.data.length > 3 ? 0 : undefined}
+          aria-label={`${stage.name} deals`}
+        >
           {deals.data.map((record) => (
-            <li className="panel" key={record.id}>
+            <li className="sales-deal-card" key={record.id}>
               <h3>{record.title}</h3>
-              <p>
-                {record.currency} {record.value}
-              </p>
-              {record.expectedCloseDate && (
-                <p>
-                  Expected close{' '}
-                  <time dateTime={record.expectedCloseDate}>
-                    {record.expectedCloseDate}
-                  </time>
+              {record.company?.name && (
+                <p className="sales-deal-company">
+                  {record.company.name}
+                  {record.company.archivedAt ? ' (archived)' : ''}
                 </p>
               )}
+              {record.value && record.currency && (
+                <p className="sales-amount">
+                  {record.currency} {formatMoneyAmount(record.value)}
+                </p>
+              )}
+              <dl className="sales-deal-meta">
+                <div>
+                  <dt>Assignee</dt>
+                  <dd>{assigneeName(record, assignees)}</dd>
+                </div>
+                <div>
+                  <dt>Close date</dt>
+                  <dd>
+                    {record.expectedCloseDate ? (
+                      <time dateTime={record.expectedCloseDate}>
+                        {record.expectedCloseDate}
+                      </time>
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
+                </div>
+              </dl>
               {canEditSalesRecord(scope, record) && (
                 <StageMoveForm
                   key={record.version}
@@ -169,39 +232,99 @@ function PipelineColumn({
 
 export function PipelinePage({ scope }: { scope: OrganizationScope }) {
   const pipeline = useOrganizationResource(scope, 'pipeline', readPipeline);
+  const assignees = useOrganizationResource(
+    scope,
+    'customer-assignees',
+    readCustomerAssignees,
+  );
+  const [criteria, setCriteria] = useState<SalesFilters>({});
   const stages = [...(pipeline.data?.stages ?? [])].sort(
     (left, right) => left.position - right.position,
   );
   return (
-    <>
-      <h1>Pipeline</h1>
-      <p>
-        <Link to="/deals">View deals</Link>
-      </p>
+    <div className="sales-surface">
+      <PageHeader
+        title="Pipeline"
+        description="Review deals by stage and move them as they progress."
+        actions={
+          <Link to="/deals" className="ui-secondary">
+            View deals <Icon name="chevron-right" />
+          </Link>
+        }
+      />
       {pipeline.isError ? (
         <RetryPanel
           message="Could not load the pipeline."
           retry={() => void pipeline.refetch()}
         />
       ) : !pipeline.data ? (
-        <p role="status">Loading pipeline…</p>
+        <p className="ui-state" role="status">
+          Loading pipeline…
+        </p>
       ) : (
-        <div
-          className="pipeline-board"
-          role="region"
-          aria-label={pipeline.data.name}
-          tabIndex={0}
-        >
-          {stages.map((stage) => (
-            <PipelineColumn
-              key={stage.id}
-              scope={scope}
-              stage={stage}
-              stages={stages}
-            />
-          ))}
-        </div>
+        <>
+          <form
+            className="sales-filters sales-pipeline-filters"
+            aria-label="Pipeline filters"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              const q = String(form.get('q') ?? '').trim();
+              const currency = selectedValue(currencies, form.get('currency'));
+              setCriteria({ ...(q && { q }), ...(currency && { currency }) });
+            }}
+            onReset={() => setCriteria({})}
+          >
+            <label>
+              Search deals{' '}
+              <input
+                name="q"
+                type="search"
+                maxLength={160}
+                placeholder="Find a deal"
+              />
+            </label>
+            <label>
+              Currency{' '}
+              <select name="currency">
+                <option value="">All currencies</option>
+                {currencies.map((currency) => (
+                  <option key={currency}>{currency}</option>
+                ))}
+              </select>
+            </label>
+            <div className="sales-actions">
+              <button type="submit" className="ui-primary">
+                <Icon name="search" />
+                Apply filters
+              </button>
+              <button type="reset" className="ui-secondary">
+                Clear filters
+              </button>
+            </div>
+          </form>
+          <p className="sales-board-scroll-cue">
+            Scroll sideways to see all stages <Icon name="chevron-right" />
+          </p>
+          <div
+            className="sales-board"
+            role="region"
+            aria-label={pipeline.data.name}
+            tabIndex={0}
+          >
+            {stages.map((stage) => (
+              <PipelineColumn
+                key={JSON.stringify([stage.id, criteria])}
+                scope={scope}
+                stage={stage}
+                stages={stages}
+                criteria={criteria}
+                assignees={assignees.isError ? undefined : assignees.data}
+              />
+            ))}
+          </div>
+        </>
       )}
-    </>
+    </div>
   );
 }

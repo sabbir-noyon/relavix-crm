@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { defaultCustomerFilters, readCustomers } from './customer-api';
+import { Icon } from './design';
 import {
   OrganizationPageError,
   OrganizationPagination,
@@ -115,9 +116,9 @@ export function SalesRelatedPicker(picker: Picker) {
   const [term, setTerm] = useState('');
   const [q, setQuery] = useState('');
   return (
-    <fieldset className="company-picker">
+    <fieldset className="sales-picker">
       <legend>{relatedLabels[picker.kind]} lookup</legend>
-      <div className="inline-form company-search">
+      <div className="sales-picker-search">
         <label>
           Find {relatedLabels[picker.kind].toLowerCase()}
           <input
@@ -135,11 +136,12 @@ export function SalesRelatedPicker(picker: Picker) {
           />
         </label>
         <button
+          className="ui-secondary"
           type="button"
           disabled={picker.disabled}
           onClick={() => setQuery(term.trim())}
         >
-          Search {picker.kind}
+          <Icon name="search" size={14} /> Search {picker.kind}
         </button>
       </div>
       <RelatedResults
