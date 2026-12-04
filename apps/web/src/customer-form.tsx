@@ -1,5 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { RecordActivityLink } from './activity-link';
+import { type FormEvent, useState } from 'react';
 import { CompanyPicker } from './company-picker';
 import {
   type CustomerAssignee,
@@ -34,6 +33,17 @@ export function customerAssigneeLabel(
   );
 }
 
+export function canEditCustomer(
+  scope: OrganizationScope,
+  record: CustomerRecord,
+) {
+  return (
+    !record.archivedAt &&
+    (canManageTeam(scope.membership.role) ||
+      record.assigneeId === scope.membership.membershipId)
+  );
+}
+
 export function CustomerForm({
   kind,
   singular,
@@ -43,6 +53,7 @@ export function CustomerForm({
   assigneeError,
   retryAssignees,
   busy,
+  problem,
   save,
   close,
 }: {
@@ -54,22 +65,17 @@ export function CustomerForm({
   assigneeError: boolean;
   retryAssignees: () => void;
   busy: boolean;
+  problem: string;
   save: (input: CustomerInput) => void;
   close: () => void;
 }) {
   const [company, setCompany] = useState(() => customerCompany(record));
   const [validation, setValidation] = useState('');
-  const heading = useRef<HTMLHeadingElement>(null);
-  const title = record ? `Edit ${singular}` : `Create ${singular}`;
   const canAssign = canManageTeam(scope.membership.role);
   const existingAssignee = record?.assigneeId;
   const hasExistingAssignee = assignees?.some(
     ({ id }) => id === existingAssignee,
   );
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,11 +95,8 @@ export function CustomerForm({
   }
 
   return (
-    <section className="panel customer-editor" aria-label={title}>
-      <h2 ref={heading} tabIndex={-1}>
-        {title}
-      </h2>
-      <form className="form-grid" autoComplete="off" onSubmit={submit}>
+    <form className="customer-editor-form" autoComplete="off" onSubmit={submit}>
+      <fieldset className="customer-editor-fields" disabled={busy}>
         <label>
           Name
           <input
@@ -153,7 +156,7 @@ export function CustomerForm({
                 maxLength={100}
               />
             </label>
-            <label>
+            <label className="customer-field-full">
               Notes
               <textarea
                 name="notes"
@@ -194,46 +197,55 @@ export function CustomerForm({
               </select>
             </label>
             {assigneeError && (
-              <div>
+              <div className="customer-field-full">
                 <p role="alert">Could not load assignees.</p>
-                <button type="button" onClick={retryAssignees}>
+                <button
+                  type="button"
+                  className="ui-secondary"
+                  onClick={retryAssignees}
+                >
                   Retry assignees
                 </button>
               </div>
             )}
           </>
         )}
-        {validation && <p role="alert">{validation}</p>}
-        <div className="record-actions">
-          <button type="submit" disabled={busy}>
-            {busy ? 'Saving…' : record ? 'Save changes' : `Create ${singular}`}
-          </button>
-          <button type="button" disabled={busy} onClick={close}>
-            Cancel
-          </button>
-        </div>
-      </form>
-    </section>
+      </fieldset>
+      {validation && (
+        <p className="customer-error" role="alert">
+          {validation}
+        </p>
+      )}
+      {problem && (
+        <p className="customer-error" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="customer-overlay-actions">
+        <button
+          type="button"
+          className="ui-secondary"
+          disabled={busy}
+          onClick={close}
+        >
+          Cancel
+        </button>
+        <button type="submit" className="ui-primary" disabled={busy}>
+          {busy ? 'Saving…' : record ? 'Save changes' : `Create ${singular}`}
+        </button>
+      </div>
+    </form>
   );
 }
 
 export function CustomerDetails({
   record,
-  kind,
   assignees,
-  close,
 }: {
   record: CustomerRecord;
-  kind: CustomerKind;
   assignees: CustomerAssignee[] | undefined;
-  close: () => void;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
   const company = customerCompany(record);
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
 
   const fields = [
     ['Assigned to', customerAssigneeLabel(record, assignees)],
@@ -244,17 +256,18 @@ export function CustomerDetails({
       'Company',
       company && `${company.name}${company.archivedAt ? ' (archived)' : ''}`,
     ],
-    ['Lead status', record.status && leadStatusLabels[record.status]],
     ['Source', record.source],
-    ['Notes', record.notes],
   ] as const;
 
   return (
-    <section className="panel customer-editor">
-      <h2 ref={heading} tabIndex={-1}>
-        {record.name}
-      </h2>
-      <dl className="customer-details">
+    <section className="customer-detail">
+      {(record.status || record.archivedAt) && (
+        <div className="customer-detail-status">
+          {record.status && <CustomerStatus status={record.status} />}
+          {record.archivedAt && <span className="ui-badge">Archived</span>}
+        </div>
+      )}
+      <dl className="customer-detail-fields">
         {fields.map(
           ([label, value]) =>
             value && (
@@ -275,12 +288,27 @@ export function CustomerDetails({
           </div>
         )}
       </dl>
-      <div className="record-actions">
-        <RecordActivityLink kind={kind} record={record} />
-        <button type="button" onClick={close}>
-          Close details
-        </button>
-      </div>
+      {record.notes && (
+        <div className="customer-note">
+          <h3>Notes</h3>
+          <p>{record.notes}</p>
+        </div>
+      )}
     </section>
+  );
+}
+
+export function CustomerStatus({
+  status,
+}: {
+  status: keyof typeof leadStatusLabels;
+}) {
+  return (
+    <span
+      className="ui-badge customer-status-pill"
+      data-status={status.toLowerCase()}
+    >
+      {leadStatusLabels[status]}
+    </span>
   );
 }

@@ -4,6 +4,7 @@ import {
   defaultCustomerFilters,
   readCustomers,
 } from './customer-api';
+import { Icon } from './design';
 import {
   OrganizationPageError,
   OrganizationPagination,
@@ -43,7 +44,7 @@ function CompanyMatches({
       : results;
 
   return (
-    <>
+    <div className="customer-company-results">
       <label>
         Company
         <select
@@ -88,7 +89,7 @@ function CompanyMatches({
         label="Company choices pages"
         disabled={disabled}
       />
-    </>
+    </div>
   );
 }
 
@@ -101,9 +102,9 @@ export function CompanyPicker({
   const [archived, setArchived] = useState(false);
 
   return (
-    <fieldset className="company-picker">
+    <fieldset className="customer-company-lookup">
       <legend>Company lookup</legend>
-      <div className="inline-form company-search">
+      <div className="customer-company-search">
         <label>
           Find company
           <input
@@ -137,9 +138,11 @@ export function CompanyPicker({
         )}
         <button
           type="button"
+          className="ui-secondary"
           disabled={selection.disabled}
           onClick={() => setQuery(term.trim())}
         >
+          <Icon name="search" size={15} />
           Search companies
         </button>
       </div>

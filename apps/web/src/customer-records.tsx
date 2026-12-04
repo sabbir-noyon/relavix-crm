@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { RecordActivityLink } from './activity-link';
 import { ApiError } from './api';
 import {
   type CustomerFilters,
@@ -13,8 +14,13 @@ import {
   saveCustomer,
 } from './customer-api';
 import { CustomerFilterForm } from './customer-filters';
-import { CustomerDetails, CustomerForm } from './customer-form';
+import {
+  CustomerDetails,
+  CustomerForm,
+  canEditCustomer,
+} from './customer-form';
 import { CustomerTable } from './customer-table';
+import { Icon, PageHeader, RecordOverlay } from './design';
 import {
   OrganizationPageError,
   OrganizationPagination,
@@ -24,7 +30,9 @@ import {
   type OrganizationScope,
   useOrganizationResource,
 } from './organization-scope';
+import { canManageTeam } from './roles';
 import { useSession } from './session';
+import './customer.css';
 
 const labels = {
   companies: { title: 'Companies', singular: 'company' },
@@ -33,7 +41,8 @@ const labels = {
 };
 
 type Editor =
-  { mode: 'create' } | { mode: 'edit' | 'view'; record: CustomerRecord };
+  | { mode: 'create' }
+  | { mode: 'edit' | 'view' | 'archive' | 'restore'; record: CustomerRecord };
 type Change =
   | { operation: 'save'; input: CustomerInput; id?: string }
   | { operation: 'archive' | 'restore'; id: string };
@@ -55,12 +64,16 @@ function CustomerList({
   scope,
   kind,
   filters,
+  editor,
+  setEditor,
   busy,
   setBusy,
 }: {
   scope: OrganizationScope;
   kind: CustomerKind;
   filters: CustomerFilters;
+  editor: Editor | null;
+  setEditor: (editor: Editor | null) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
 }) {
@@ -78,13 +91,11 @@ function CustomerList({
     'customer-assignees',
     readCustomerAssignees,
   );
-  const [editor, setEditor] = useState<Editor | null>(null);
-  const [archive, setArchive] = useState<CustomerRecord | null>(null);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
-  const confirmation = useRef<HTMLHeadingElement>(null);
   const mounted = useRef(false);
   const pending = useRef(false);
+  const manager = canManageTeam(scope.membership.role);
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -112,8 +123,9 @@ function CustomerList({
           break;
       }
       if (!mounted.current) return;
+      await list.restart();
+      if (!mounted.current) return;
       setEditor(null);
-      setArchive(null);
       setNotice(
         input.operation === 'save'
           ? input.id
@@ -123,7 +135,6 @@ function CustomerList({
             ? 'Record archived.'
             : 'Record restored.',
       );
-      await list.restart();
     } catch (error) {
       if (!mounted.current) return;
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
@@ -136,114 +147,164 @@ function CustomerList({
     }
   }
 
-  useEffect(() => {
-    if (archive) confirmation.current?.focus();
-  }, [archive]);
-
   function showEditor(value: Editor) {
     setProblem('');
-    setArchive(null);
     setNotice('');
     setEditor(value);
   }
 
-  function beginArchive(record: CustomerRecord) {
+  function closeEditor() {
+    if (pending.current) return;
     setProblem('');
     setEditor(null);
-    setNotice('');
-    setArchive(record);
   }
+
+  const confirmation =
+    editor?.mode === 'archive' || editor?.mode === 'restore'
+      ? { operation: editor.mode, id: editor.record.id }
+      : null;
+  let overlayTitle = '';
+  if (editor?.mode === 'view') overlayTitle = editor.record.name;
+  if (editor?.mode === 'create') overlayTitle = `Create ${singular}`;
+  if (editor?.mode === 'edit') overlayTitle = `Edit ${singular}`;
+  if (editor?.mode === 'archive')
+    overlayTitle = `Archive ${editor.record.name}?`;
+  if (editor?.mode === 'restore')
+    overlayTitle = `Restore ${editor.record.name}?`;
 
   return (
     <section className="customer-results" aria-label={`${title} results`}>
-      {!filters.archived && !editor && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => showEditor({ mode: 'create' })}
+      <p className="customer-notice" role="status">
+        {notice}
+      </p>
+      {editor && (
+        <RecordOverlay
+          title={overlayTitle}
+          variant={confirmation ? 'dialog' : 'drawer'}
+          onClose={closeEditor}
+          dismissible={!busy}
         >
-          New {singular}
-        </button>
-      )}
-      <p role="status">{notice}</p>
-      {problem && <p role="alert">{problem}</p>}
-      {archive && (
-        <section className="panel customer-editor">
-          <h2 tabIndex={-1} ref={confirmation}>
-            Archive {archive.name}?
-          </h2>
-          {kind === 'companies' && (
-            <p>Existing contact and lead links will be kept.</p>
+          {editor.mode === 'view' && (
+            <>
+              <CustomerDetails
+                record={editor.record}
+                assignees={assignees.data}
+              />
+              <div className="customer-overlay-actions">
+                <RecordActivityLink kind={kind} record={editor.record} />
+                {manager && (
+                  <button
+                    type="button"
+                    className="ui-secondary"
+                    onClick={() =>
+                      showEditor({
+                        mode: editor.record.archivedAt ? 'restore' : 'archive',
+                        record: editor.record,
+                      })
+                    }
+                  >
+                    <Icon
+                      name={editor.record.archivedAt ? 'restore' : 'archive'}
+                    />
+                    {editor.record.archivedAt ? 'Restore' : 'Archive'}{' '}
+                    {singular}
+                  </button>
+                )}
+                {canEditCustomer(scope, editor.record) && (
+                  <button
+                    type="button"
+                    className="ui-primary"
+                    onClick={() =>
+                      showEditor({ mode: 'edit', record: editor.record })
+                    }
+                  >
+                    <Icon name="edit" /> Edit {singular}
+                  </button>
+                )}
+              </div>
+            </>
           )}
-          <div className="record-actions">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                void applyChange({ operation: 'archive', id: archive.id })
+          {confirmation && (
+            <>
+              <p className="customer-confirm-copy">
+                {confirmation.operation === 'restore'
+                  ? `This ${singular} will return to the active list.`
+                  : kind === 'companies'
+                    ? 'Existing contact and lead links will be kept.'
+                    : `You can restore this ${singular} from the archived list.`}
+              </p>
+              {problem && (
+                <p className="customer-error" role="alert">
+                  {problem}
+                </p>
+              )}
+              <div className="customer-overlay-actions">
+                <button
+                  type="button"
+                  className="ui-secondary"
+                  disabled={busy}
+                  onClick={closeEditor}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="ui-primary"
+                  disabled={busy}
+                  onClick={() => void applyChange(confirmation)}
+                >
+                  {busy
+                    ? 'Saving…'
+                    : confirmation.operation === 'archive'
+                      ? 'Confirm archive'
+                      : 'Confirm restore'}
+                </button>
+              </div>
+            </>
+          )}
+          {(editor.mode === 'create' || editor.mode === 'edit') && (
+            <CustomerForm
+              key={editor.mode === 'edit' ? editor.record.id : 'new'}
+              kind={kind}
+              singular={singular}
+              scope={scope}
+              record={editor.mode === 'edit' ? editor.record : undefined}
+              assignees={assignees.isError ? undefined : assignees.data}
+              assigneeError={assignees.isError}
+              retryAssignees={() => void assignees.refetch()}
+              busy={busy}
+              problem={problem}
+              save={(input) =>
+                void applyChange({
+                  operation: 'save',
+                  input,
+                  ...(editor.mode === 'edit' && { id: editor.record.id }),
+                })
               }
-            >
-              Confirm archive
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setArchive(null);
-                setProblem('');
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </section>
-      )}
-      {editor?.mode === 'view' && (
-        <CustomerDetails
-          kind={kind}
-          key={editor.record.id}
-          record={editor.record}
-          assignees={assignees.data}
-          close={() => setEditor(null)}
-        />
-      )}
-      {editor && editor.mode !== 'view' && (
-        <CustomerForm
-          key={editor.mode === 'edit' ? editor.record.id : 'new'}
-          kind={kind}
-          singular={singular}
-          scope={scope}
-          record={editor.mode === 'edit' ? editor.record : undefined}
-          assignees={assignees.isError ? undefined : assignees.data}
-          assigneeError={assignees.isError}
-          retryAssignees={() => void assignees.refetch()}
-          busy={busy}
-          save={(input) =>
-            void applyChange({
-              operation: 'save',
-              input,
-              ...(editor.mode === 'edit' && { id: editor.record.id }),
-            })
-          }
-          close={() => {
-            setEditor(null);
-            setProblem('');
-          }}
-        />
+              close={closeEditor}
+            />
+          )}
+        </RecordOverlay>
       )}
       {list.isError ? (
-        <OrganizationPageError
-          list={list}
-          message={`Could not load ${kind}.`}
-        />
+        <div className="customer-result-state">
+          <OrganizationPageError
+            list={list}
+            message={`Could not load ${kind}.`}
+          />
+        </div>
       ) : !list.data ? (
-        <p role="status">Loading {kind}…</p>
-      ) : list.data.length === 0 ? (
-        <p>
-          {list.pageNumber > 1
-            ? `No more ${kind}.`
-            : `No ${kind} match these filters.`}
+        <p className="ui-state customer-result-state" role="status">
+          Loading {kind}…
         </p>
+      ) : list.data.length === 0 ? (
+        <div className="ui-empty customer-result-state">
+          <h2>
+            {list.pageNumber > 1
+              ? `No more ${kind}.`
+              : `No ${kind} match these filters.`}
+          </h2>
+        </div>
       ) : (
         <CustomerTable
           title={title}
@@ -254,19 +315,23 @@ function CustomerList({
           busy={busy}
           view={(record) => showEditor({ mode: 'view', record })}
           edit={(record) => showEditor({ mode: 'edit', record })}
-          archive={beginArchive}
-          restore={(record) => {
-            setEditor(null);
-            setArchive(null);
-            void applyChange({ operation: 'restore', id: record.id });
-          }}
+          archive={(record) => showEditor({ mode: 'archive', record })}
+          restore={(record) => showEditor({ mode: 'restore', record })}
         />
       )}
-      <OrganizationPagination
-        list={list}
-        label={`${title} pages`}
-        disabled={busy}
-      />
+      <footer className="customer-result-footer">
+        {list.data && (
+          <p aria-live="polite">
+            {list.data.length} {list.data.length === 1 ? singular : kind} on
+            this page
+          </p>
+        )}
+        <OrganizationPagination
+          list={list}
+          label={`${title} pages`}
+          disabled={busy}
+        />
+      </footer>
     </section>
   );
 }
@@ -280,25 +345,49 @@ function CustomerRecords({
 }) {
   const [filters, setFilters] = useState(defaultCustomerFilters);
   const [busy, setBusy] = useState(false);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const { title, singular } = labels[kind];
 
   return (
-    <>
-      <h1>{labels[kind].title}</h1>
-      <CustomerFilterForm
-        scope={scope}
-        kind={kind}
-        disabled={busy}
-        apply={setFilters}
+    <div className="customer-workspace">
+      <PageHeader
+        title={title}
+        {...(kind === 'leads' && {
+          description: 'Review, qualify, and follow up with your leads.',
+        })}
+        actions={
+          !filters.archived && (
+            <button
+              type="button"
+              className="ui-primary"
+              disabled={busy}
+              onClick={() => setEditor({ mode: 'create' })}
+            >
+              <Icon name="plus" size={15} /> New {singular}
+            </button>
+          )
+        }
       />
-      <CustomerList
-        key={JSON.stringify(filters)}
-        scope={scope}
-        kind={kind}
-        filters={filters}
-        busy={busy}
-        setBusy={setBusy}
-      />
-    </>
+      <section className="customer-surface" aria-label={`${title} records`}>
+        <CustomerFilterForm
+          scope={scope}
+          kind={kind}
+          filters={filters}
+          disabled={busy}
+          apply={setFilters}
+        />
+        <CustomerList
+          key={JSON.stringify(filters)}
+          scope={scope}
+          kind={kind}
+          filters={filters}
+          editor={editor}
+          setEditor={setEditor}
+          busy={busy}
+          setBusy={setBusy}
+        />
+      </section>
+    </div>
   );
 }
 
