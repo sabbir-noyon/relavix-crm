@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { activityRecordFilters, isActivityRecordId } from './activity-link';
+import { PageHeader } from './design';
 import {
   type ActivityType,
   type HistoryFilters,
@@ -57,7 +58,7 @@ function HistoryFilterForm({
 
   return (
     <form
-      className="panel form-grid customer-filters"
+      className="insight-card insight-filters"
       aria-label="History filters"
       onSubmit={submit}
       onReset={() => {
@@ -103,9 +104,13 @@ function HistoryFilterForm({
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      <div className="record-actions">
-        <button type="submit">Apply filters</button>
-        <button type="reset">Clear filters</button>
+      <div className="insight-actions">
+        <button className="ui-primary" type="submit">
+          Apply filters
+        </button>
+        <button className="ui-secondary" type="reset">
+          Clear filters
+        </button>
       </div>
     </form>
   );
@@ -137,9 +142,11 @@ function HistoryResults({
           message={`Could not load ${kind} history.`}
         />
       ) : !list.data ? (
-        <p role="status">Loading {kind} history…</p>
+        <div className="ui-state" role="status">
+          Loading {kind} history…
+        </div>
       ) : list.data.length === 0 ? (
-        <p>No events match these filters.</p>
+        <p className="ui-empty">No events match these filters.</p>
       ) : (
         <HistoryTable title={title} entries={list.data} />
       )}
@@ -217,7 +224,10 @@ export function ActivityPage({ scope }: { scope: OrganizationScope }) {
 
   return (
     <>
-      <h1>Activity</h1>
+      <PageHeader
+        title="Activity"
+        description="Review changes to records in this organization."
+      />
       <HistoryView
         key={viewKey}
         scope={scope}
@@ -235,11 +245,16 @@ export function ActivityPage({ scope }: { scope: OrganizationScope }) {
 export function AuditPage({ scope }: { scope: OrganizationScope }) {
   return (
     <>
-      <h1>Audit log</h1>
+      <PageHeader
+        title="Audit log"
+        description="Review organization and access changes."
+      />
       {canManageTeam(scope.membership.role) ? (
         <HistoryView scope={scope} kind="audit" title="Audit log" />
       ) : (
-        <p>Audit history is available to owners and admins.</p>
+        <p className="ui-empty">
+          Audit history is available to owners and admins.
+        </p>
       )}
     </>
   );

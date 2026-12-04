@@ -1,0 +1,487 @@
+.insight-summary,
+.insight-admin {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.insight-card {
+  min-width: 0;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.insight-card h2,
+.insight-card p,
+.insight-card dl,
+.insight-card dd {
+  margin: 0;
+}
+
+.insight-period {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.insight-metrics,
+.insight-overview,
+.insight-details {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.insight-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.insight-metric dt,
+.insight-urgency dt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.insight-metric dt {
+  font-weight: 650;
+}
+
+.insight-metric-icon,
+.insight-admin-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.7rem;
+  block-size: 1.7rem;
+  border-radius: var(--small-radius);
+  color: var(--accent);
+  background: var(--tint);
+}
+
+.insight-metric dd {
+  margin-top: 0.65rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.15rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.insight-overview {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.insight-details {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.insight-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-block-end: 0.9rem;
+}
+
+.insight-heading p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.insight-heading a {
+  font-size: 0.9rem;
+}
+
+.insight-stage-bars,
+.insight-breakdown {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.insight-stage-bars > div,
+.insight-stage-bars dd {
+  display: grid;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.insight-stage-bars > div {
+  grid-template-columns: minmax(6.1rem, 0.4fr) minmax(0, 1fr);
+}
+
+.insight-stage-bars dt {
+  overflow-wrap: anywhere;
+}
+
+.insight-stage-bars dd {
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-stage-track,
+.insight-stage-bar {
+  display: block;
+  min-height: 0.5rem;
+  border-radius: 0.25rem;
+}
+
+.insight-stage-track {
+  background: var(--hover);
+}
+
+.insight-stage-bar {
+  background: var(--primary);
+}
+
+.insight-stage-bars > div:nth-child(2) .insight-stage-bar[data-kind='open'] {
+  background: var(--accent);
+}
+
+.insight-stage-bars > div:nth-child(3) .insight-stage-bar[data-kind='open'] {
+  background: var(--info);
+}
+
+.insight-stage-bar[data-kind='won'],
+.insight-dot[data-tone='success'] {
+  background: var(--success);
+}
+
+.insight-stage-bar[data-kind='lost'] {
+  background: var(--danger);
+}
+
+.insight-urgency > div,
+.insight-breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.insight-urgency > div {
+  min-height: 2.8rem;
+  padding-block: 0.45rem;
+  border-top: 1px solid var(--border);
+}
+
+.insight-dot {
+  flex: none;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: var(--info);
+}
+
+.insight-dot[data-tone='warning'] {
+  background: var(--warning);
+}
+
+.insight-urgency small {
+  display: block;
+}
+
+.insight-urgency dd,
+.insight-breakdown dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-card .insight-breakdown {
+  margin-top: 0.7rem;
+}
+
+.insight-breakdown dt {
+  color: var(--muted);
+}
+
+.insight-table {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: var(--small-radius);
+  background: var(--surface);
+}
+
+.insight-history-table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.insight-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.insight-table th,
+.insight-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.insight-table thead {
+  background: var(--surface-alt);
+}
+
+.insight-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.insight-currency {
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-currency :is(th, td):not(:first-child) {
+  text-align: right;
+}
+
+.insight-currency td {
+  white-space: nowrap;
+}
+
+.insight-empty {
+  color: var(--muted);
+}
+
+.insight-filters,
+.insight-action-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.insight-filters {
+  margin-block-end: 0.9rem;
+}
+
+.insight-filters label,
+.insight-action-form label,
+.insight-link label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.insight-filters > [role='alert'] {
+  flex-basis: 100%;
+}
+
+.insight-filters .insight-actions {
+  flex-basis: 100%;
+}
+
+.insight-filter-assignees {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.insight-filter-assignees .record-actions {
+  margin: 0;
+}
+
+.insight-date-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.55rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+}
+
+.insight-date-fields legend {
+  padding-inline: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.insight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.insight-actions:empty {
+  display: none;
+}
+
+.insight-history-table time {
+  white-space: nowrap;
+}
+
+.insight-history-table code {
+  display: block;
+  max-width: 19rem;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.insight-event-details,
+.insight-event-details dd {
+  margin: 0;
+}
+
+.insight-event-details dt {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.insight-event-details > div + div {
+  margin-top: 0.3rem;
+}
+
+.insight-admin {
+  max-width: 65rem;
+}
+
+.insight-admin-header {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.insight-roster,
+.insight-invitations {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.insight-roster > li,
+.insight-invitations > li {
+  padding: 1rem 1.1rem;
+}
+
+.insight-roster > li + li,
+.insight-invitations > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.insight-person,
+.insight-invitation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.insight-person-info,
+.insight-link {
+  min-width: 0;
+}
+
+.insight-person-info :is(h2, p),
+.insight-organization dd {
+  overflow-wrap: anywhere;
+}
+
+.insight-person-info p {
+  margin-top: 0.15rem;
+}
+
+.insight-person .insight-actions {
+  align-items: end;
+}
+
+.insight-roster .insight-action-form {
+  gap: 0.5rem;
+}
+
+.insight-badge[data-tone='success'] {
+  color: var(--success);
+}
+
+.insight-badge[data-tone='warning'] {
+  color: var(--warning);
+}
+
+.insight-link {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin-block: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--small-radius);
+  background: var(--surface-alt);
+}
+
+.insight-link label {
+  flex: 1 1 15rem;
+}
+
+.insight-feedback:not(:empty) {
+  margin-block-start: 0.75rem;
+}
+
+.insight-feedback:empty {
+  position: absolute;
+}
+
+.insight-admin .record-actions {
+  margin: 0;
+}
+
+.insight-organization {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.85rem;
+  padding-block-end: 0.85rem;
+}
+
+.insight-organization dt {
+  color: var(--muted);
+}
+
+.insight-organization dd {
+  font-weight: 650;
+}
+
+@media (max-width: 1050px) {
+  .insight-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .insight-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 530px) {
+  .insight-metrics,
+  .insight-overview,
+  .insight-details {
+    gap: 0.55rem;
+  }
+
+  .insight-card {
+    padding: 0.75rem;
+  }
+
+  .insight-currency :is(th, td) {
+    padding-inline: 0.4rem;
+  }
+
+  .insight-filters > label,
+  .insight-filter-assignees {
+    flex: 1 1 9rem;
+  }
+}

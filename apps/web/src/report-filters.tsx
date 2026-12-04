@@ -63,7 +63,7 @@ function TeamAssignees(props: {
     : (roster.data?.map(({ id, displayName }) => ({ id, name: displayName })) ??
       []);
   return (
-    <>
+    <div className="insight-filter-assignees">
       <AssigneeSelect {...props} options={options} />
       {roster.isError ? (
         <OrganizationPageError
@@ -78,7 +78,7 @@ function TeamAssignees(props: {
         label="Assignee pages"
         disabled={false}
       />
-    </>
+    </div>
   );
 }
 
@@ -112,7 +112,7 @@ export function ReportFilterForm({
 
   return (
     <form
-      className="panel form-grid customer-filters"
+      className="insight-card insight-filters"
       aria-label="Report filters"
       onSubmit={submit}
       onReset={() => {
@@ -162,9 +162,13 @@ export function ReportFilterForm({
       {dateError && (
         <p role="alert">Enter valid dates with the start before the end.</p>
       )}
-      <div className="record-actions">
-        <button type="submit">Apply filters</button>
-        <button type="reset">Clear filters</button>
+      <div className="insight-actions">
+        <button className="ui-primary" type="submit">
+          Apply filters
+        </button>
+        <button className="ui-secondary" type="reset">
+          Clear filters
+        </button>
       </div>
     </form>
   );

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { PageHeader } from './design';
 import {
   type OrganizationScope,
   RetryPanel,
@@ -10,13 +10,16 @@ import {
 import { ReportFilterForm } from './report-filters';
 import { ReportSummary } from './report-summary';
 import { type ReportFilters, readOverviewReport } from './reporting-api';
+import './insights.css';
 
 function ScopedReport({
   scope,
   filters,
+  overview = false,
 }: {
   scope: OrganizationScope;
   filters: ReportFilters;
+  overview?: boolean;
 }) {
   const request = useOrganizationRequest();
   const report = useQuery({
@@ -36,26 +39,27 @@ function ScopedReport({
         retry={() => void report.refetch()}
       />
     );
-  if (!report.data) return <p role="status">Loading report…</p>;
-  return <ReportSummary report={report.data} />;
+  if (!report.data)
+    return (
+      <div className="ui-state" role="status">
+        Loading report…
+      </div>
+    );
+  return <ReportSummary report={report.data} overview={overview} />;
 }
 
 export function DashboardSummary({ scope }: { scope: OrganizationScope }) {
-  return (
-    <>
-      <p>
-        <Link to="/reports">View reports</Link>
-      </p>
-      <ScopedReport scope={scope} filters={{}} />
-    </>
-  );
+  return <ScopedReport scope={scope} filters={{}} overview />;
 }
 
 export function ReportsPage({ scope }: { scope: OrganizationScope }) {
   const [filters, setFilters] = useState<ReportFilters>({});
   return (
     <>
-      <h1>Reports</h1>
+      <PageHeader
+        title="Reports"
+        description="Review customer, pipeline and task metrics."
+      />
       <ReportFilterForm scope={scope} apply={setFilters} />
       <ScopedReport scope={scope} filters={filters} />
     </>

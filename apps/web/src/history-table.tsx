@@ -36,7 +36,7 @@ function EventDetails({ event }: { event: ActivityEntry | AuditEntry }) {
   if (!previousRole && !newRole && typeof clearedAssignments !== 'number')
     return '—';
   return (
-    <dl className="event-details">
+    <dl className="insight-event-details">
       {previousRole && (
         <div>
           <dt>Previous role</dt>
@@ -68,7 +68,7 @@ export function HistoryTable({
 }) {
   return (
     <div
-      className="customer-table"
+      className="insight-table insight-history-table"
       tabIndex={0}
       role="region"
       aria-label={`${title} table`}
@@ -96,7 +96,6 @@ export function HistoryTable({
               <td>
                 {event.entityType[0]}
                 {event.entityType.slice(1).toLowerCase()}
-                <br />
                 <code>{event.entityId}</code>
               </td>
               <td>

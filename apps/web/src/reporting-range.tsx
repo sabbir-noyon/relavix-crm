@@ -16,7 +16,7 @@ export function readCreationRange(data: FormData): CreationRange | null {
 
 export function CreationDateFields() {
   return (
-    <fieldset className="company-picker">
+    <fieldset className="insight-date-fields">
       <legend>Creation dates (UTC)</legend>
       <div className="inline-form">
         <label>

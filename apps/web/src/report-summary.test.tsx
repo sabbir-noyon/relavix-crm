@@ -44,7 +44,7 @@ test('renders money strings independently for each currency and preserves zero c
   );
   expect(html).toContain('<dt>New</dt><dd>0</dd>');
   expect(html).toContain(
-    '<th scope="row">USD</th><td>999999999999.99</td><td>0.00</td>',
+    '<th scope="row">USD</th><td>999,999,999,999.99</td><td>0.00</td>',
   );
   expect(html).toContain('<th scope="row">JPY</th><td>123</td><td>0</td>');
   expect(html).toContain('<time dateTime="2026-12-08">2026-12-08</time>');
