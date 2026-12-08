@@ -26,6 +26,7 @@ model Organization {
   notes              Note[]
   salesActivities    SalesActivity[]
   auditEvents        AuditEvent[]
+  copilotDrafts      CopilotDraft[]
 
   @@map("organizations")
 }
@@ -70,6 +71,7 @@ model Membership {
   deals          Deal[]
   tasks          Task[]
   notes          Note[]
+  copilotDrafts  CopilotDraft[]
 
   @@unique([organizationId, userId])
   @@unique([organizationId, id])
@@ -80,14 +82,16 @@ model Membership {
 }
 
 model AuthSession {
-  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId               String        @map("user_id") @db.Uuid
-  tokenHash            String        @unique @map("token_hash") @db.VarChar(64)
-  activeOrganizationId String?       @map("active_organization_id") @db.Uuid
-  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  expiresAt            DateTime      @map("expires_at") @db.Timestamptz(3)
-  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  activeOrganization   Organization? @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String         @map("user_id") @db.Uuid
+  tokenHash            String         @unique @map("token_hash") @db.VarChar(64)
+  activeOrganizationId String?        @map("active_organization_id") @db.Uuid
+  scopeRevision        String         @default(dbgenerated("gen_random_uuid()")) @map("scope_revision") @db.Uuid
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt            DateTime       @map("expires_at") @db.Timestamptz(3)
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganization   Organization?  @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
+  copilotDrafts        CopilotDraft[]
 
   @@index([userId])
   @@index([expiresAt])
@@ -424,4 +428,51 @@ model AuditEvent {
 
   @@index([organizationId, createdAt, id])
   @@map("audit_events")
+}
+
+enum CopilotDraftStatus {
+  PROCESSING
+  READY
+  APPLIED
+  DISMISSED
+  FAILED
+
+  @@map("copilot_draft_status")
+}
+
+model CopilotDraft {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  membershipId   String             @map("membership_id") @db.Uuid
+  sessionId      String             @map("session_id") @db.Uuid
+  scopeRevision  String             @map("scope_revision") @db.Uuid
+  provider       String             @db.VarChar(10)
+  status         CopilotDraftStatus @default(PROCESSING)
+  relatedField   String?            @map("related_field") @db.VarChar(10)
+  relatedId      String?            @map("related_id") @db.Uuid
+  taskCount      Int                @default(0) @map("task_count")
+  hasSummary     Boolean            @default(false) @map("has_summary")
+  inputTokens    Int?               @map("input_tokens")
+  outputTokens   Int?               @map("output_tokens")
+  failureCode    String?            @map("failure_code") @db.VarChar(16)
+  approvalKey    String?            @map("approval_key") @db.Uuid
+  receipt        Json?
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime           @map("expires_at") @db.Timestamptz(3)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  membership     Membership         @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Cascade)
+  session        AuthSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, expiresAt, id])
+  @@index([organizationId, membershipId])
+  @@index([sessionId])
+  @@map("copilot_drafts")
+}
+
+model CopilotExternalUsage {
+  day      DateTime @id @db.Date
+  requests Int
+
+  @@map("copilot_external_usage")
 }
