@@ -17,6 +17,8 @@ type Resource =
   | 'pipeline'
   | 'reports-overview'
   | 'report-assignees'
+  | 'copilot'
+  | `sales-record:${string}`
   | 'activity'
   | 'audit'
   | SalesKind

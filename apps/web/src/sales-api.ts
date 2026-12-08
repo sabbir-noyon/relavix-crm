@@ -143,6 +143,17 @@ export function saveSalesRecord(
   });
 }
 
+export function readSalesRecord(
+  organizationId: string,
+  kind: SalesKind,
+  id: string,
+  signal: AbortSignal,
+) {
+  return apiRequest<SalesRecord>(salesPath(organizationId, kind, id), {
+    signal,
+  });
+}
+
 export function archiveSalesRecord(
   organizationId: string,
   kind: SalesKind,

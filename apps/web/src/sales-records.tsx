@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { type CustomerAssignee, readCustomerAssignees } from './customer-api';
 import { Icon, PageHeader, RecordOverlay } from './design';
 import {
@@ -20,6 +20,7 @@ import {
   type SalesRecord,
   archiveSalesRecord,
   readPipeline,
+  readSalesRecord,
   readSalesRecords,
   restoreSalesRecord,
   saveSalesRecord,
@@ -292,6 +293,8 @@ function SalesRecords({
   );
   const action = useSalesAction();
   const options = assignees.isError ? undefined : assignees.data;
+  const [search, setSearch] = useSearchParams();
+  const selected = search.get('record');
 
   return (
     <div className="sales-surface">
@@ -328,7 +331,66 @@ function SalesRecords({
         assigneeError={assignees.isError}
         retryAssignees={() => void assignees.refetch()}
       />
+      {selected && (
+        <SalesRecordLink
+          key={selected}
+          id={selected}
+          kind={kind}
+          scope={scope}
+          assignees={options}
+          close={() => {
+            const next = new URLSearchParams(search);
+            next.delete('record');
+            setSearch(next, { replace: true });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function SalesRecordLink({
+  id,
+  kind,
+  scope,
+  assignees,
+  close,
+}: {
+  id: string;
+  kind: SalesKind;
+  scope: OrganizationScope;
+  assignees: CustomerAssignee[] | undefined;
+  close: () => void;
+}) {
+  const record = useOrganizationResource(
+    scope,
+    `sales-record:${kind}:${id}`,
+    (organizationId, signal) =>
+      readSalesRecord(organizationId, kind, id, signal),
+  );
+  return (
+    <RecordOverlay
+      title={record.data?.title ?? 'Record details'}
+      onClose={close}
+    >
+      {record.isError ? (
+        <RetryPanel
+          message="Could not open this record in your current organization."
+          retry={() => void record.refetch()}
+        />
+      ) : record.data ? (
+        <SalesDetails
+          kind={kind}
+          record={record.data}
+          assignees={assignees}
+          close={close}
+        />
+      ) : (
+        <p className="ui-state" role="status">
+          Opening record…
+        </p>
+      )}
+    </RecordOverlay>
   );
 }
 

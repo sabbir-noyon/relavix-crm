@@ -2,6 +2,7 @@
 import { Link, Route, Routes } from 'react-router';
 import { AccountPage, RequireSession } from './access';
 import { ProfilePage } from './account';
+import { CopilotPage } from './copilot';
 import { CompaniesPage, ContactsPage, LeadsPage } from './customer-records';
 import { ActivityPage, AuditPage } from './history';
 import { InviteAcceptance } from './invite-acceptance';
@@ -138,6 +139,14 @@ export function App() {
           element={
             <RequireSession>
               <OrganizationRoute page={AuditPage} />
+            </RequireSession>
+          }
+        />
+        <Route
+          path="copilot"
+          element={
+            <RequireSession>
+              <OrganizationRoute page={CopilotPage} />
             </RequireSession>
           }
         />

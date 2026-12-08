@@ -14,6 +14,8 @@ const paths = {
   tasks: 'M9 5h11M9 12h11M9 19h11M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2',
   notes:
     'M6 3h12a2 2 0 0 1 2 2v11l-5 5H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h8m-8 4h8m-1 9v-5h5',
+  copilot:
+    'M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2zM19 16v5m-2.5-2.5h5',
   chart: 'M4 4v16h16M8 15v-3m5 3V8m5 7V5',
   activity: 'M2 12h5l3-7 4 14 3-7h5',
   shield: 'M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10zm-3-10 2 2 4-4',

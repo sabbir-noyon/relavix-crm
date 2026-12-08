@@ -32,6 +32,7 @@ const groups: { label: string; items: readonly NavigationItem[] }[] = [
       { to: '/pipeline', label: 'Pipeline', icon: 'pipeline' },
       { to: '/tasks', label: 'Tasks', icon: 'tasks' },
       { to: '/notes', label: 'Notes', icon: 'notes' },
+      { to: '/copilot', label: 'Copilot', icon: 'copilot' },
     ],
   },
   {
