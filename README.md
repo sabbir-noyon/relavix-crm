@@ -83,6 +83,21 @@ Writes include the record version. If another operation changed a record, refres
 
 See [ADR 004](docs/architecture/ADR-004-sales-and-work.md) for lifecycle, integrity and retention decisions.
 
+## Copilot
+
+Open **Copilot**, enter meeting notes, and choose an optional active CRM record. **Process notes** prepares an editable summary and suggested tasks. Select the actions you want, check the assignees and dates, and choose **Review approval**. Only the confirmed selection creates CRM records. The receipt links to the saved tasks and notes.
+
+For a local walkthrough, use fictional notes such as:
+
+```text
+The team confirmed the revised scope.
+Action: Send the revised quotation by 2027-02-03.
+We will call back the warehouse tomorrow.
+Risk: Supplier approval is pending.
+```
+
+The default **Local rules** mode uses deterministic English text processing. Relative dates remain text for review. **Disabled** keeps normal CRM available, and **Simulated results** is intended for fictional verification. OpenAI is separately gated and optional. See [ADR 007](docs/architecture/ADR-007-copilot.md) for privacy, limits, provider status and future activation.
+
 ## Dashboard, reports and history
 
 **Overview** summarizes customer records, pipeline stages, open and won deal values, and task deadlines. **Reports** adds UTC creation dates, assignee and module status filters. Results describe the current state of records created in the selected period. Archived records have separate counts and are excluded from stage distributions, monetary values and due-date summaries. Deal values stay separate by currency.
