@@ -130,6 +130,11 @@ export function readProviderOutput(
     if (
       kind !== 'mock' &&
       (!normalizedNote.includes(result.source.replace(/\s+/g, ' ')) ||
+        (kind === 'openai' &&
+          result.datePhrase !== null &&
+          !result.source
+            .replace(/\s+/g, ' ')
+            .includes(result.datePhrase.replace(/\s+/g, ' '))) ||
         (result.dueDate !== null && !result.source.includes(result.dueDate)))
     ) {
       throw new CopilotProviderError('malformed');

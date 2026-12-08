@@ -1,10 +1,11 @@
-import {
+﻿import {
   ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
+import type { MembershipRole } from '../generated/prisma/enums.js';
 import { OrganizationAccess } from '../organizations/organization-access.js';
 import { requireManager } from '../organizations/organization-policy.js';
 import {
@@ -105,31 +106,41 @@ export class WorkService {
   }
 
   create(organizationId: string, actorId: string, input: WorkCreate) {
-    return this.access.mutate(organizationId, actorId, async (db, actor) => {
-      const assigneeId = initialWorkAssignee(actor, input.fields.assigneeId);
-      if (actor.role !== 'MEMBER')
-        await requireWorkAssignee(db, organizationId, assigneeId);
-      await requireWorkRelations(db, organizationId, input.fields);
-      const ownership = { organizationId, assigneeId };
-      const row =
-        input.kind === 'tasks'
-          ? await db.task.create({
-              data: { ...input.fields, ...ownership },
-              include: taskInclude,
-            })
-          : await db.note.create({
-              data: { ...input.fields, ...ownership, authorId: actorId },
-              include: noteInclude,
-            });
-      await recordActivity(
-        db,
-        input.kind,
-        { organizationId, id: row.id },
-        actorId,
-        'CREATED',
-      );
-      return workResponse(row);
-    });
+    return this.access.mutate(organizationId, actorId, (db, actor) =>
+      this.createInTransaction(db, organizationId, actorId, actor, input),
+    );
+  }
+
+  async createInTransaction(
+    db: Prisma.TransactionClient,
+    organizationId: string,
+    actorId: string,
+    actor: { id: string; role: MembershipRole },
+    input: WorkCreate,
+  ) {
+    const assigneeId = initialWorkAssignee(actor, input.fields.assigneeId);
+    if (actor.role !== 'MEMBER')
+      await requireWorkAssignee(db, organizationId, assigneeId);
+    await requireWorkRelations(db, organizationId, input.fields);
+    const ownership = { organizationId, assigneeId };
+    const row =
+      input.kind === 'tasks'
+        ? await db.task.create({
+            data: { ...input.fields, ...ownership },
+            include: taskInclude,
+          })
+        : await db.note.create({
+            data: { ...input.fields, ...ownership, authorId: actorId },
+            include: noteInclude,
+          });
+    await recordActivity(
+      db,
+      input.kind,
+      { organizationId, id: row.id },
+      actorId,
+      'CREATED',
+    );
+    return workResponse(row);
   }
 
   update(scope: WorkScope, actorId: string, input: WorkEdit) {

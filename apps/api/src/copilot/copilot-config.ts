@@ -23,7 +23,7 @@ export function readCopilotConfiguration(
     apiKey.length > 512 ||
     /[^!-~]/.test(apiKey) ||
     !model ||
-    !/^[\w.:-]{1,100}$/.test(model) ||
+    !/^[a-z\d][a-z\d_.:-]{0,99}$/i.test(model) ||
     !/^(?:[1-9]|[1-4]\d|50)$/.test(limit)
   ) {
     return { kind };

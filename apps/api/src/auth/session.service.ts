@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   Inject,
   Injectable,
@@ -19,6 +20,7 @@ import {
 export interface SessionContext {
   userId: string;
   sessionId: string;
+  scopeRevision: string;
 }
 
 export interface SessionView {
@@ -82,10 +84,14 @@ export class SessionService {
         tokenHash: hashSessionToken(token),
         expiresAt: { gt: new Date() },
       },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, scopeRevision: true },
     });
     if (!session) throw new UnauthorizedException('Sign in to continue.');
-    return { sessionId: session.id, userId: session.userId };
+    return {
+      sessionId: session.id,
+      userId: session.userId,
+      scopeRevision: session.scopeRevision,
+    };
   }
 
   async revoke(
@@ -116,9 +122,16 @@ export class SessionService {
         createdAt: new Date(now),
         expiresAt: new Date(now + SESSION_LIFETIME_SECONDS * 1000),
       },
-      select: { id: true },
+      select: { id: true, scopeRevision: true },
     });
-    return { token, auth: { userId, sessionId: session.id } };
+    return {
+      token,
+      auth: {
+        userId,
+        sessionId: session.id,
+        scopeRevision: session.scopeRevision,
+      },
+    };
   }
 
   async view(
@@ -173,7 +186,10 @@ export class SessionService {
 
       const updated = await db.authSession.updateMany({
         where: activeSession(auth),
-        data: { activeOrganizationId: organizationId },
+        data: {
+          activeOrganizationId: organizationId,
+          scopeRevision: randomUUID(),
+        },
       });
       if (updated.count === 0)
         throw new UnauthorizedException('Sign in to continue.');

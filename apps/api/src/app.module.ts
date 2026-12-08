@@ -1,5 +1,6 @@
-import { Module, type DynamicModule } from '@nestjs/common';
+﻿import { Module, type DynamicModule } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { CopilotModule } from './copilot/copilot.module.js';
 import { CustomersModule } from './customers/customers.module.js';
 import { DatabaseModule } from './database.module.js';
 import type { ApiEnvironment } from './environment.js';
@@ -20,6 +21,7 @@ import { SalesModule } from './sales/sales.module.js';
     CustomersModule,
     WorkModule,
     SalesModule,
+    CopilotModule,
   ],
 })
 export class AppModule {
