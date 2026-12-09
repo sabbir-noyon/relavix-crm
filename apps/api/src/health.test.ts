@@ -1,6 +1,8 @@
 import 'reflect-metadata';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { Test } from '@nestjs/testing';
 import { AppModule } from './app.module.js';
 import { configureApp } from './configure-app.js';
@@ -29,7 +31,9 @@ test('service health and OpenAPI routes over HTTP', async (context) => {
     })
     .compile();
 
-  const app = module.createNestApplication({ logger: false });
+  const app = module.createNestApplication<NestExpressApplication>({
+    logger: false,
+  });
   context.after(async () => app.close());
   configureApp(app, { appOrigin: LOCAL_APP_ORIGIN });
   await app.listen(0, '127.0.0.1');
@@ -81,6 +85,49 @@ test('service health and OpenAPI routes over HTTP', async (context) => {
       assert.ok(document.paths && typeof document.paths === 'object');
       assert.ok(Object.hasOwn(document.paths, '/api/health'));
       assert.ok(Object.hasOwn(document.paths, '/api/ready'));
+    },
+  );
+  await context.test(
+    'bounds request parsing and returns safe JSON errors',
+    async () => {
+      const url = `${base}/api/auth/login`;
+      const headers = {
+        'Content-Type': 'application/json',
+        Origin: LOCAL_APP_ORIGIN,
+        'X-Relavix-Request': '1',
+      };
+      const malformed = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: '{fictional invalid body',
+      });
+      assert.equal(malformed.status, 400);
+      assert.deepEqual(await malformed.json(), {
+        statusCode: 400,
+        message: 'Request body is malformed.',
+      });
+
+      const oversized = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ padding: 'x'.repeat(104_000) }),
+      });
+      assert.equal(oversized.status, 413);
+      assert.deepEqual(await oversized.json(), {
+        statusCode: 413,
+        message: 'Request body is too large.',
+      });
+
+      const compressed = await fetch(url, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Encoding': 'gzip' },
+        body: gzipSync('{}'),
+      });
+      assert.equal(compressed.status, 415);
+      assert.deepEqual(await compressed.json(), {
+        statusCode: 415,
+        message: 'Request body encoding is unsupported.',
+      });
     },
   );
 });

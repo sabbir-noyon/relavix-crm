@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Test } from '@nestjs/testing';
@@ -23,7 +24,9 @@ test('signup and login share a normalized attempt budget tied to the socket', as
       cookie: () => 'relavix_session=; Path=/; HttpOnly',
     })
     .compile();
-  const app = module.createNestApplication({ logger: false });
+  const app = module.createNestApplication<NestExpressApplication>({
+    logger: false,
+  });
   context.after(() => app.close());
   configureApp(app, { appOrigin: LOCAL_APP_ORIGIN });
   await app.listen(0, '127.0.0.1');

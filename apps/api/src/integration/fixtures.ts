@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { TestContext } from 'node:test';
@@ -52,10 +53,13 @@ export async function startIntegrationApp(context: TestContext) {
     );
   }
   const environment = validateEnvironment({ DATABASE_URL: testDatabaseUrl });
-  const app = await NestFactory.create(AppModule.configure(environment), {
-    logger: false,
-    abortOnError: false,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule.configure(environment),
+    {
+      logger: false,
+      abortOnError: false,
+    },
+  );
   context.after(() => app.close());
   configureApp(app, environment);
   await app.listen(0, '127.0.0.1');
