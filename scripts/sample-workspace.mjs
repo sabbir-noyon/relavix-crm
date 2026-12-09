@@ -1,4 +1,4 @@
-﻿import console from 'node:console';
+import console from 'node:console';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import process from 'node:process';
@@ -356,8 +356,7 @@ async function verifySeed(primaryApi, secondaryApi, adminApi, memberApi) {
   await memberApi('GET', '/audit', 403);
 }
 
-async function seed(app, database, password) {
-  const request = apiRequest(await app.getUrl());
+async function seed(app, database, passwords, password, inspectOnly) {
   await database.$transaction(
     async (db) => {
       const [lock] =
@@ -392,17 +391,25 @@ async function seed(app, database, password) {
             'The marked workspace contains unexpected or incomplete data. Inspect it before an explicit reset.',
           );
         }
-        // Confirm the supplied local passphrase still works without replacing accounts.
-        const { cookie } = await request('POST', '/auth/login', 200, {
-          body: { email: accountDetails.owner.email, password },
+        const owner = await db.user.findUnique({
+          where: { email: accountDetails.owner.email },
+          select: { passwordHash: true },
         });
-        await request('POST', '/auth/logout', 204, { cookie });
+        if (!(await passwords.verify(password, owner?.passwordHash))) {
+          throw new SampleError(
+            'The local passphrase does not match the existing fictional Owner account.',
+          );
+        }
         console.log(
           'Fictional workspace is already prepared. Existing records were preserved.',
         );
         return;
       }
 
+      if (inspectOnly)
+        throw new SampleError('No completed fictional workspace was found.');
+      await app.listen(0, '127.0.0.1');
+      const request = apiRequest(await app.getUrl());
       const sessions = [];
       try {
         const owner = await register(request, accountDetails.owner, password);
@@ -462,6 +469,12 @@ async function seed(app, database, password) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const inspectOnly = args.length === 1 && args[0] === '--verify';
+  if (args.length && !inspectOnly)
+    throw new SampleError(
+      'Use --verify to check an existing fictional workspace.',
+    );
   const { databaseUrl, password } = sampleConfiguration();
   process.env.AI_PROVIDER = 'rules';
   process.env.OPENAI_EXTERNAL_ENABLED = 'false';
@@ -472,6 +485,8 @@ async function main() {
   requireApi('reflect-metadata');
   const { NestFactory } = requireApi('@nestjs/core');
   const { AppModule } = await import('../apps/api/dist/app.module.js');
+  const { PasswordService } =
+    await import('../apps/api/dist/auth/password.service.js');
   const { configureApp } = await import('../apps/api/dist/configure-app.js');
   const { DatabaseService } =
     await import('../apps/api/dist/database.service.js');
@@ -503,8 +518,7 @@ async function main() {
       );
     }
     configureApp(app, environment);
-    await app.listen(0, '127.0.0.1');
-    await seed(app, database, password);
+    await seed(app, database, app.get(PasswordService), password, inspectOnly);
     console.log(
       `Owner: ${accountDetails.owner.email}. Starting workspace: ${primaryOrganization}.`,
     );
