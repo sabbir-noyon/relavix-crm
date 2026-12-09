@@ -219,6 +219,7 @@ export function CopilotReview({
   manager,
   assignees,
   destination,
+  originalNote,
   busy,
   frozen,
   dismiss,
@@ -232,6 +233,7 @@ export function CopilotReview({
   manager: boolean;
   assignees?: CustomerAssignee[] | undefined;
   destination: string;
+  originalNote: string;
   busy: boolean;
   frozen: boolean;
   dismiss: () => void;
@@ -269,6 +271,10 @@ export function CopilotReview({
           Save your selections before refreshing or switching workspaces.
         </p>
       </div>
+      <details className="copilot-original-note">
+        <summary>Original meeting notes</summary>
+        <p>{originalNote}</p>
+      </details>
       {draft.warnings.length > 0 && (
         <ul className="copilot-warnings">
           {draft.warnings.map((warning, index) => (

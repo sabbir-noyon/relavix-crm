@@ -163,7 +163,7 @@
 .customer-record-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: 0.89rem;
 }
 
 .customer-record-table :is(th, td) {
@@ -211,11 +211,16 @@
   cursor: pointer;
 }
 
+.customer-record-name > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .customer-record-name small {
   display: block;
   margin-top: 0.1rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 400;
 }
 

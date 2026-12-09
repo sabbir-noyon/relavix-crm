@@ -158,18 +158,30 @@ function ManagerReview({
   );
 }
 
-function ResultLinks({ receipt }: { receipt: CopilotReceipt }) {
+type SavedRecord = CopilotReceipt['created'][number] & { title: string };
+
+function ResultLinks({ records }: { records: SavedRecord[] }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => heading.current?.focus(), []);
+
   return (
     <section className="copilot-result" aria-labelledby="copilot-result-title">
-      <h2 id="copilot-result-title">
+      <h2 id="copilot-result-title" ref={heading} tabIndex={-1}>
         <Icon name="check" /> Approved records saved
       </h2>
       <ul>
-        {receipt.created.map(({ id, kind }, index) => (
+        {records.map(({ id, kind, title }) => (
           <li key={id}>
-            <Link to={`/${kind}?record=${encodeURIComponent(id)}`}>
-              Open created {kind === 'tasks' ? 'task' : 'note'}{' '}
-              {receipt.created.length > 1 ? index + 1 : ''}
+            <Link
+              className="copilot-result-link"
+              to={`/${kind}?record=${encodeURIComponent(id)}`}
+            >
+              <Icon name={kind} />
+              <span>
+                <small>{kind === 'tasks' ? 'Task' : 'Note'}</small>
+                {title}
+              </span>
+              <Icon name="arrow" />
             </Link>
           </li>
         ))}
@@ -193,7 +205,7 @@ function CopilotWorkspace({ scope }: { scope: OrganizationScope }) {
   const [relation, setRelation] = useState<SalesRelation>();
   const [review, setReview] = useState<ReviewState>();
   const [confirmation, setConfirmation] = useState<Confirmation>();
-  const [receipt, setReceipt] = useState<CopilotReceipt>();
+  const [receipt, setReceipt] = useState<SavedRecord[]>();
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -274,7 +286,16 @@ function CopilotWorkspace({ scope }: { scope: OrganizationScope }) {
           signal,
         ),
       (result) => {
-        setReceipt(result);
+        setReceipt(
+          result.created.map(({ id, kind }, index) => ({
+            id,
+            kind,
+            title:
+              kind === 'notes'
+                ? 'Meeting summary'
+                : (confirmation.input.tasks[index]?.title ?? 'Saved task'),
+          })),
+        );
         setNotice('Approved records saved.');
         setReview(undefined);
         setConfirmation(undefined);
@@ -351,6 +372,7 @@ function CopilotWorkspace({ scope }: { scope: OrganizationScope }) {
     review: review.values,
     update: (values: CopilotReviewValues) => setReview({ ...review, values }),
     destination: review.destination,
+    originalNote: note,
     busy: busy !== null,
     frozen: confirmation?.uncertain ?? false,
     confirm: (input: CopilotApproval) =>
@@ -376,7 +398,7 @@ function CopilotWorkspace({ scope }: { scope: OrganizationScope }) {
           <p role="status">This processing engine is currently unavailable.</p>
         )}
       </aside>
-      {receipt && <ResultLinks receipt={receipt} />}
+      {receipt && <ResultLinks records={receipt} />}
       <p
         className={receipt ? 'sales-visually-hidden' : 'copilot-notice'}
         role="status"
@@ -388,61 +410,61 @@ function CopilotWorkspace({ scope }: { scope: OrganizationScope }) {
           {problem}
         </p>
       )}
-      {(available || review) && (
-        <div className="copilot-grid">
-          <form
-            className="copilot-input"
-            autoComplete="off"
-            onSubmit={(event) => {
-              event.preventDefault();
-              process();
-            }}
-          >
-            <h2>Meeting notes</h2>
-            <fieldset disabled={!available || busy !== null || Boolean(review)}>
-              <legend className="sales-visually-hidden">
-                Notes and destination
-              </legend>
-              <label>
-                Notes to process
-                <textarea
-                  rows={10}
-                  value={note}
-                  maxLength={maxInputLength}
-                  placeholder="Action: Send the updated proposal by 2026-12-14."
-                  onChange={(event) => setNote(event.currentTarget.value)}
-                  aria-describedby="copilot-note-limit"
-                  required
+      {reviewProps ? (
+        manager ? (
+          <ManagerReview scope={scope} {...reviewProps} />
+        ) : (
+          <CopilotReview manager={false} {...reviewProps} />
+        )
+      ) : (
+        available && (
+          <div className="copilot-grid">
+            <form
+              className="copilot-input"
+              autoComplete="off"
+              onSubmit={(event) => {
+                event.preventDefault();
+                process();
+              }}
+            >
+              <h2>Meeting notes</h2>
+              <fieldset disabled={busy !== null}>
+                <legend className="sales-visually-hidden">
+                  Notes and destination
+                </legend>
+                <label>
+                  Notes to process
+                  <textarea
+                    rows={10}
+                    value={note}
+                    maxLength={maxInputLength}
+                    placeholder="Action: Send the updated proposal by 2026-12-14."
+                    onChange={(event) => setNote(event.currentTarget.value)}
+                    aria-describedby="copilot-note-limit"
+                    required
+                  />
+                </label>
+                <p className="copilot-hint" id="copilot-note-limit">
+                  {note.length.toLocaleString()} /{' '}
+                  {maxInputLength.toLocaleString()} characters. Include
+                  commitments and dates as discussed.
+                </p>
+                <RelatedRecordForm
+                  scope={scope}
+                  relation={relation}
+                  disabled={busy !== null}
+                  choose={setRelation}
                 />
-              </label>
-              <p className="copilot-hint" id="copilot-note-limit">
-                {note.length.toLocaleString()} /{' '}
-                {maxInputLength.toLocaleString()} characters. Include
-                commitments and dates as discussed.
-              </p>
-              <RelatedRecordForm
-                scope={scope}
-                relation={relation}
-                disabled={busy !== null || Boolean(review)}
-                choose={setRelation}
-              />
-              <button
-                className="ui-primary"
-                type="submit"
-                disabled={!note.trim()}
-              >
-                <Icon name="arrow" />{' '}
-                {busy === 'process' ? 'Processing…' : 'Process notes'}
-              </button>
-            </fieldset>
-          </form>
-          {reviewProps ? (
-            manager ? (
-              <ManagerReview scope={scope} {...reviewProps} />
-            ) : (
-              <CopilotReview manager={false} {...reviewProps} />
-            )
-          ) : (
+                <button
+                  className="ui-primary"
+                  type="submit"
+                  disabled={!note.trim()}
+                >
+                  <Icon name="arrow" />{' '}
+                  {busy === 'process' ? 'Processing…' : 'Process notes'}
+                </button>
+              </fieldset>
+            </form>
             <section className="copilot-empty" aria-label="Review suggestions">
               <Icon name="tasks" size={22} />
               <h2>
@@ -454,8 +476,8 @@ function CopilotWorkspace({ scope }: { scope: OrganizationScope }) {
                   : 'Review a summary and suggested tasks here after processing your notes.'}
               </p>
             </section>
-          )}
-        </div>
+          </div>
+        )
       )}
       {confirmation?.visible && review && (
         <RecordOverlay

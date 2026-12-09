@@ -125,7 +125,7 @@
   display: block;
   margin-top: 0.16rem;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.8rem;
   font-weight: 450;
 }
 
@@ -249,7 +249,7 @@
 
 .sales-deal-card h3 {
   margin: 0;
-  font-size: 0.83rem;
+  font-size: 0.91rem;
   font-weight: 670;
   line-height: 1.3;
 }
@@ -257,7 +257,7 @@
 .sales-deal-company {
   margin: 0.15rem 0 0;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.8rem;
 }
 
 .sales-amount {
@@ -271,7 +271,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.35rem;
   margin: 0.5rem 0 0;
-  font-size: 0.71rem;
+  font-size: 0.79rem;
 }
 
 .sales-deal-meta dt,

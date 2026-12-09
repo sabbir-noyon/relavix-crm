@@ -80,6 +80,7 @@ test('review renders notes as text and describes fixed member assignment', () =>
       update={vi.fn()}
       manager={false}
       destination="Fictional organization"
+      originalNote={'Line one\n<script>Example text</script>'}
       busy={false}
       frozen={false}
       confirm={vi.fn()}
@@ -92,6 +93,9 @@ test('review renders notes as text and describes fixed member assignment', () =>
   expect(html).toContain('Assigned to you');
   expect(html).not.toContain('Unassigned');
   expect(html).toContain('Choose a due date if confirmed');
+  expect(html).toContain('<summary>Original meeting notes</summary>');
+  expect(html).toContain('Line one\n&lt;script&gt;Example text&lt;/script&gt;');
+  expect(html).not.toContain('<script>Example text</script>');
 });
 
 test('processing and replay use scoped paths, a cancellable request and the same approval key', async () => {
