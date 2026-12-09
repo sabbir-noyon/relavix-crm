@@ -8,6 +8,8 @@ Install from the lockfile with `npm ci`, generate the Prisma client with `npm ru
 
 Serve static assets and fall back to `index.html` for browser routes. Proxy `/api/` to `127.0.0.1:43101` on the same host. Preserve the path, browser Origin and Relavix request marker. Do not proxy all requests to the SPA when an API route returns an error. The API binds only to loopback. An exact HTTPS `APP_ORIGIN` sets Secure host-prefixed cookies, and `NODE_ENV=production` refuses HTTP origins. Give public response headers appropriate HTTPS, framing and content policies at the edge.
 
+Keep `THIRD_PARTY_LICENSES.md` with the built frontend. The build generates those notices from the bundled dependencies. Preserve relevant package license and notice files for any server artifacts you redistribute.
+
 The API uses the real socket address for account-attempt limits and ignores client forwarding headers. Behind one proxy, clients share that address's API budget. Apply trusted client-address and global request limits at the edge if exposing the service later. Trust only forwarding headers supplied by an explicitly controlled upstream, and continue shielding the loopback API. The API accepts uncompressed request bodies up to 100 KiB and returns safe parser errors. Configure matching proxy body, header and slow-request limits. The current process-local account and Copilot admission limits support the single-API topology. Plan shared rate control before adding replicas. The external dispatch counter is database-wide and remains gated.
 
 ## Environment reference
