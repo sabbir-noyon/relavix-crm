@@ -285,7 +285,6 @@
 
 .sales-stage-move {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.28rem;
   margin-top: 0.55rem;
   padding-top: 0.45rem;
@@ -294,6 +293,7 @@
 }
 
 .sales-stage-move button {
+  justify-self: start;
   padding-inline: 0.38rem;
 }
 
