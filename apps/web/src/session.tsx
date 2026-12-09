@@ -3,11 +3,13 @@ import {
   type ReactNode,
   createContext,
   useContext,
+  useEffect,
   useRef,
   useState,
 } from 'react';
 import { ApiError } from './api';
 import { readSession, type SessionView } from './session-api';
+import { connectSessionPeers } from './session-peer';
 
 const sessionKey = ['session'] as const;
 const organizationKey = ['organization'] as const;
@@ -26,6 +28,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const locked = useRef(false);
   const [changing, setChanging] = useState(false);
+  const peers = useRef<ReturnType<typeof connectSessionPeers>>(undefined);
+  const [peerRevision, setPeerRevision] = useState(0);
+  const [validatedPeerRevision, setValidatedPeerRevision] = useState(0);
+  const refreshingFromPeer = peerRevision !== validatedPeerRevision;
+
+  useEffect(() => {
+    const connection = connectSessionPeers(() =>
+      setPeerRevision((revision) => revision + 1),
+    );
+    peers.current = connection;
+    return () => {
+      peers.current = undefined;
+      connection?.close();
+    };
+  }, []);
 
   function releaseOrganizationData(
     previous: SessionView | null | undefined,
@@ -61,6 +78,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     networkMode: 'always',
   });
 
+  useEffect(() => {
+    if (!refreshingFromPeer || changing) return;
+    let current = true;
+    void (async () => {
+      await queryClient.cancelQueries({ queryKey: sessionKey });
+      if (!current) return;
+      await queryClient.refetchQueries({
+        queryKey: sessionKey,
+        type: 'active',
+      });
+      if (current) setValidatedPeerRevision(peerRevision);
+    })();
+    return () => {
+      current = false;
+    };
+  }, [changing, peerRevision, queryClient, refreshingFromPeer]);
+
   function recheckSession() {
     return queryClient.invalidateQueries({ queryKey: sessionKey });
   }
@@ -78,11 +112,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await queryClient.cancelQueries({ queryKey: sessionKey });
       releaseOrganizationData(queryClient.getQueryData(sessionKey), next);
       queryClient.setQueryData(sessionKey, next);
+      peers.current?.notify();
     } catch (error) {
       expired = error instanceof ApiError && error.status === 401;
       if (expired) {
         releaseOrganizationData(queryClient.getQueryData(sessionKey), null);
         queryClient.setQueryData(sessionKey, null);
+        peers.current?.notify();
       }
       throw error;
     } finally {
@@ -97,9 +133,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return (
     <SessionContext.Provider
       value={{
-        session: query.isError ? undefined : query.data,
-        unavailable: query.isError,
-        changing,
+        session: refreshingFromPeer || query.isError ? undefined : query.data,
+        unavailable: !refreshingFromPeer && query.isError,
+        changing: changing || refreshingFromPeer,
         changeSession,
         recheckSession,
       }}
