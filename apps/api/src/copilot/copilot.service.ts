@@ -95,10 +95,6 @@ async function reserveExternalRequest(
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }
-  await db.$executeRaw`
-    DELETE FROM copilot_external_usage
-    WHERE day < (clock_timestamp() AT TIME ZONE 'UTC')::date - 30
-  `;
 }
 
 function safeFailure(error: unknown) {
@@ -191,14 +187,6 @@ export class CopilotService {
           await requireWorkRelations(db, organizationId, links);
           if (signal.aborted)
             throw new ConflictException('Processing was cancelled.');
-          await db.$executeRaw`
-          DELETE FROM copilot_drafts
-          WHERE id IN (
-            SELECT id FROM copilot_drafts
-            WHERE organization_id = ${organizationId}::uuid AND expires_at <= clock_timestamp()
-            ORDER BY expires_at, id LIMIT 100
-          )
-        `;
           if (this.configuration.openai) {
             await reserveExternalRequest(
               db,

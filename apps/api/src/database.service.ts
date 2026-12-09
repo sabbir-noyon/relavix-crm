@@ -7,7 +7,9 @@ import { PrismaClient } from './generated/prisma/client.js';
 export class DatabaseService implements OnModuleDestroy {
   readonly client: PrismaClient;
 
-  constructor(@Inject(API_ENVIRONMENT) environment: ApiEnvironment) {
+  constructor(
+    @Inject(API_ENVIRONMENT) environment: Pick<ApiEnvironment, 'databaseUrl'>,
+  ) {
     const connection = new URL(environment.databaseUrl);
     const options = connection.searchParams.get('options');
     // The adapter expects timestamp parameters and results in UTC.

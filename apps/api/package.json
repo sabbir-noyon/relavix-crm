@@ -11,7 +11,8 @@
     "test": "tsc -p tsconfig.test.json && node --test --test-concurrency=2 \"dist/specs/**/*.test.js\"",
     "db:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",
-    "db:status": "prisma migrate status"
+    "db:status": "prisma migrate status",
+    "db:prune": "node dist/maintenance/prune.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

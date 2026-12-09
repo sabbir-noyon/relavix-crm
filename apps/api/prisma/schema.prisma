@@ -94,7 +94,7 @@ model AuthSession {
   copilotDrafts        CopilotDraft[]
 
   @@index([userId])
-  @@index([expiresAt])
+  @@index([expiresAt, id])
   @@index([activeOrganizationId])
   @@map("auth_sessions")
 }
@@ -465,6 +465,7 @@ model CopilotDraft {
 
   @@unique([organizationId, id])
   @@index([organizationId, expiresAt, id])
+  @@index([expiresAt, id])
   @@index([organizationId, membershipId])
   @@index([sessionId])
   @@map("copilot_drafts")
