@@ -39,6 +39,15 @@ try {
     $existing = & psql.exe @connection -d postgres -tAc "SELECT datname FROM pg_database WHERE datname = '$sampleDb';"
     if ($LASTEXITCODE -or ($existing -and $tag -ne $marker)) { throw 'Refusing to modify an unmarked database.' }
 
+    foreach ($path in @($local, $passFile)) {
+        if ((Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Refusing to use a link or junction at $path."
+        }
+    }
+    if ($Action -eq 'Initialize' -and $existing -and !(Test-Path -LiteralPath $passFile -PathType Leaf)) {
+        throw 'Existing sample passphrase file is missing. Restore it from your private backup, or stop the sample API and use Rotate to preserve the existing sample and create a fresh one.'
+    }
+
     if ($Action -eq 'Rotate') {
         if (!$existing) { throw 'There is no marked sample database to rotate.' }
         $archive = 'relavix_crm_demo_saved_' + [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')
@@ -55,17 +64,16 @@ try {
     }
     if ((Read-DatabaseMarker) -ne $marker) { throw 'Local sample database identity changed.' }
 
-    if ((Get-Item -LiteralPath $local -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw 'The local data directory must not be a link or junction.'
-    }
     if (!(Test-Path -LiteralPath $passFile)) {
         $bytes = New-Object byte[] 24
         $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
         try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-        [IO.File]::WriteAllText($passFile, [Convert]::ToBase64String($bytes))
-    }
-    if ((Get-Item -LiteralPath $passFile -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw 'The local sample passphrase file must not be a link.'
+        $stream = [IO.File]::Open($passFile, 'CreateNew', 'Write', 'None')
+        try {
+            $encoded = [Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String($bytes))
+            $stream.Write($encoded, 0, $encoded.Length)
+        }
+        finally { $stream.Dispose() }
     }
 
     $env:RELAVIX_SAMPLE_PASSWORD = [IO.File]::ReadAllText($passFile).Trim()

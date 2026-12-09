@@ -117,7 +117,17 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\infra\sample-wor
 
 The command migrates and populates the marked `relavix_crm_demo` database. It leaves the ordinary database and owner QA separate. Repeating initialization with the same local passphrase preserves existing sample changes. If a seed was interrupted before completion, inspect it first. To start over, stop the sample API and use `-Action Rotate` with the same script. Rotation archives only the marked sample database under a timestamped name, then initializes a new one. The previous sample is retained.
 
-In the API terminal, make a copy of the local connection URL with its database name changed to `relavix_crm_demo`. Set it as `DATABASE_URL`, use `AI_PROVIDER=rules`, and keep `OPENAI_EXTERNAL_ENABLED=false`. Run `node apps/api/dist/main.js`. In a second terminal, run `npm.cmd run preview -w @relavix/web -- --port 43100`. Sign in at `http://127.0.0.1:43100/login` as `sample-owner@example.test` using the passphrase in ignored `.local/sample-workspace-passphrase`. Start in **Sample Cedar Commercial Interiors**. The sample also includes `sample-admin@example.test` and `sample-member@example.test`. These identities and records are fictional and intended for local presentation.
+From the product root, start or stop the compiled local workspace with the checked-in launcher.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\infra\workspace-local.ps1 -Action Start -Workspace Sample
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\infra\workspace-local.ps1 -Action Status
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\infra\workspace-local.ps1 -Action Stop
+```
+
+Use `-Workspace Application` for the ordinary local database after confirming its migration status. The launcher uses localhost, checks the selected database and its applied migration names, and does not run migrations or reseed on startup. If PostgreSQL was already running when the launcher first started, the launcher leaves it running on Stop. Start/stop the dedicated cluster separately as described above. On the marked sample database, sign in at `http://127.0.0.1:43100/login` as `sample-owner@example.test` using the passphrase in ignored `.local/sample-workspace-passphrase`. Start in **Sample Cedar Commercial Interiors**. The sample also includes `sample-admin@example.test` and `sample-member@example.test`. These identities and records are fictional and intended for local presentation.
+
+If the sample passphrase file is lost, first restore it from private storage. Without a copy, stop the sample API and use the guarded sample rotation described above. It preserves the previous sample under its archive name and generates local credentials for a fresh fictional workspace. Existing ordinary and owner data are not sample rotation targets.
 
 See the [system diagrams](docs/architecture/SYSTEM.md), [operator deployment guide](docs/operations/DEPLOYMENT.md), [backup and recovery procedures](docs/operations/DATABASE_RECOVERY.md) and [release history](CHANGELOG.md).
 
