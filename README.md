@@ -106,6 +106,21 @@ The default **Local rules** mode uses deterministic English text processing. Rel
 
 See the metric definitions, permissions and retention rules in [ADR 005](docs/architecture/ADR-005-reporting-and-history.md).
 
+## Open the fictional sample workspace
+
+Use the native Relavix PostgreSQL cluster and build both applications. Prepare the isolated sample database from the product root.
+
+```powershell
+npm.cmd run build
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\infra\sample-workspace.ps1 -Action Initialize
+```
+
+The command migrates and populates the marked `relavix_crm_demo` database. It leaves the ordinary database and owner QA separate. Repeating initialization with the same local passphrase preserves existing sample changes. If a seed was interrupted before completion, inspect it first. To start over, stop the sample API and use `-Action Rotate` with the same script. Rotation archives only the marked sample database under a timestamped name, then initializes a new one. The previous sample is retained.
+
+In the API terminal, make a copy of the local connection URL with its database name changed to `relavix_crm_demo`. Set it as `DATABASE_URL`, use `AI_PROVIDER=rules`, and keep `OPENAI_EXTERNAL_ENABLED=false`. Run `node apps/api/dist/main.js`. In a second terminal, run `npm.cmd run preview -w @relavix/web -- --port 43100`. Sign in at `http://127.0.0.1:43100/login` as `sample-owner@example.test` using the passphrase in ignored `.local/sample-workspace-passphrase`. Start in **Sample Cedar Commercial Interiors**. The sample also includes `sample-admin@example.test` and `sample-member@example.test`. These identities and records are fictional and intended for local presentation.
+
+See the [system diagrams](docs/architecture/SYSTEM.md), [operator deployment guide](docs/operations/DEPLOYMENT.md), [backup and recovery procedures](docs/operations/DATABASE_RECOVERY.md) and [release history](CHANGELOG.md).
+
 ## Verify changes
 
 ```powershell
@@ -128,3 +143,7 @@ npm.cmd run check
 Without `RELAVIX_INTEGRATION_DATABASE_URL`, the PostgreSQL-backed suites are skipped. They accept only the named loopback integration or CI databases. Use the application setup terminal to run the normal local environment.
 
 See the architecture records for the [stack](docs/architecture/ADR-001-stack.md), [sessions and tenancy](docs/architecture/ADR-002-sessions-and-tenancy.md) and [customer record ownership and retention](docs/architecture/ADR-003-customer-records.md).
+
+## Troubleshooting
+
+If readiness fails, confirm the intended cluster process, loopback ports and the database in the API terminal's connection URL. Run `npm.cmd run db:status` before reopening the app. For an interrupted sample setup, preserve the failed database and inspect the first error before retrying or rotating. For a 403 on browser writes, check the exact proxy origin and ensure the browser request marker is forwarded. If the application reports a version conflict, reload the affected record before retrying.
