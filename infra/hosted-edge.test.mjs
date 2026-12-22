@@ -223,9 +223,6 @@ test('Render runtime accepts only isolated direct TLS-verified Neon configuratio
   const valid =
     'postgresql://relavix_runtime:fixture@ep-fixture.us-east-2.aws.neon.tech/relavix_crm_hosted?sslmode=verify-full';
   assert.doesNotThrow(() => validateNeonRuntimeUrl(valid));
-  assert.doesNotThrow(() =>
-    validateNeonRuntimeUrl(valid + '&channel_binding=require'),
-  );
   for (const invalid of [
     valid.replace('ep-fixture', 'ep-fixture-pooler'),
     valid.replace('ep-fixture.us-east-2.aws.neon.tech', 'localhost'),
@@ -233,6 +230,7 @@ test('Render runtime accepts only isolated direct TLS-verified Neon configuratio
     valid.replace('relavix_crm_hosted', 'relavix_crm_owner_qa'),
     valid.replace('verify-full', 'require'),
     valid + '&sslmode=disable',
+    valid + '&channel_binding=require',
     valid + '&channel_binding=disable',
     valid + '&host=127.0.0.1',
   ]) {

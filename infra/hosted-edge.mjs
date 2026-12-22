@@ -233,12 +233,7 @@ export function validateNeonRuntimeUrl(value) {
     url.hash ||
     url.searchParams.getAll('sslmode').length !== 1 ||
     url.searchParams.get('sslmode') !== 'verify-full' ||
-    url.searchParams.getAll('channel_binding').length > 1 ||
-    (url.searchParams.has('channel_binding') &&
-      url.searchParams.get('channel_binding') !== 'require') ||
-    [...url.searchParams.keys()].some(
-      (name) => !['sslmode', 'channel_binding'].includes(name),
-    )
+    [...url.searchParams.keys()].some((name) => name !== 'sslmode')
   ) {
     throw new Error(
       'Provide a direct certificate-verified Neon connection for the hosted runtime role.',
