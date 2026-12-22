@@ -50,3 +50,24 @@ jobs:
           trap 'kill "$api_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:43101/api/health
           curl --fail --silent --show-error http://127.0.0.1:43101/api/ready
+      - name: Verify hosted HTTP boundary
+        run: node --test infra/hosted-edge.test.mjs scripts/hosted-workspace.test.mjs
+      - name: Build and smoke-test hosted image
+        env:
+          RELAVIX_REVIEW_USERNAME: ci-reviewer
+          RELAVIX_REVIEW_PASSWORD: ci-only-disposable-password
+        run: |
+          docker build -t relavix-crm:verify .
+          docker run --detach --name relavix-crm-verify --network host \
+            -e DATABASE_URL -e APP_ORIGIN=https://relavix-ci.example.test \
+            -e PORT=43111 -e RELAVIX_REVIEW_USERNAME -e RELAVIX_REVIEW_PASSWORD \
+            relavix-crm:verify
+          trap 'docker rm -f relavix-crm-verify >/dev/null 2>&1 || true' EXIT
+          base=http://127.0.0.1:43111
+          auth="$RELAVIX_REVIEW_USERNAME:$RELAVIX_REVIEW_PASSWORD"
+          test "$(curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 "$base/api/health")" = '{"status":"ok"}'
+          test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$base/")" = 401
+          test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' "$base/api/ready")" = 401
+          test "$(curl --silent --show-error -o /dev/null -w '%{http_code}' -u "$auth" -X POST "$base/api/auth/signup")" = 403
+          curl --fail --silent --show-error -u "$auth" "$base/api/ready"
+          curl --fail --silent --show-error -u "$auth" "$base/THIRD_PARTY_LICENSES.md" > /dev/null
