@@ -8,7 +8,11 @@ export class DatabaseService implements OnModuleDestroy {
   readonly client: PrismaClient;
 
   constructor(
-    @Inject(API_ENVIRONMENT) environment: Pick<ApiEnvironment, 'databaseUrl'>,
+    @Inject(API_ENVIRONMENT)
+    environment: Pick<
+      ApiEnvironment,
+      'databaseUrl' | 'databaseConnectTimeoutMs'
+    >,
   ) {
     const connection = new URL(environment.databaseUrl);
     const options = connection.searchParams.get('options');
@@ -19,7 +23,7 @@ export class DatabaseService implements OnModuleDestroy {
     );
     const adapter = new PrismaPg({
       connectionString: connection.toString(),
-      connectionTimeoutMillis: 1000,
+      connectionTimeoutMillis: environment.databaseConnectTimeoutMs ?? 1000,
       query_timeout: 2000,
     });
     this.client = new PrismaClient({ adapter });

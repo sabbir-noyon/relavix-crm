@@ -356,10 +356,14 @@ export async function provisionHostedWorkspace(
     await import('../apps/api/dist/database.service.js');
   const { validateEnvironment } =
     await import('../apps/api/dist/environment.js');
-  const environment = validateEnvironment({
-    DATABASE_URL: credentials.databaseUrl,
-    APP_ORIGIN: browserOrigin,
-  });
+  const environment = {
+    ...validateEnvironment({
+      DATABASE_URL: credentials.databaseUrl,
+      APP_ORIGIN: browserOrigin,
+    }),
+    // The operator can be in a different region while a free compute wakes.
+    databaseConnectTimeoutMs: 10_000,
+  };
   const app = await NestFactory.create(AppModule.configure(environment), {
     logger: false,
     abortOnError: false,

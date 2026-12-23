@@ -7,6 +7,7 @@ export const LOCAL_APP_ORIGIN = 'http://127.0.0.1:43100';
 
 export interface ApiEnvironment {
   databaseUrl: string;
+  databaseConnectTimeoutMs?: number;
   port: number;
   appOrigin: string;
   cookieSecure: boolean;
