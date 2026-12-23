@@ -6,15 +6,15 @@ Use a dedicated Neon project on the free plan and a database named `relavix_crm_
 
 1. In Neon, select the direct endpoint for the intended project and database. Create the database there if needed, with the project’s existing migration owner. Use that same owner to run all Prisma migrations. Keep its credentials in the operator’s secret storage.
 2. Connect with `psql` as the migration owner and verify the target against the Neon Console. Use `PGSSLMODE=verify-full` and a trusted root store for `psql`. Windows libpq needs a trusted PEM CA bundle path because its system-store setting cannot use the Windows certificate store. Use `-W` to enter the owner password at the hidden prompt. Never put a connection URL with credentials on the command line. [Neon TLS configuration](https://neon.com/docs/connect/connect-securely).
-3. Run the following SQL only after verifying the dedicated target. Create the login once. If it exists after an interruption, inspect its privileges and reuse it instead of resetting it.
+3. Run the following SQL only after verifying the dedicated target. Create the login once. Supply the unique runtime password from a masked operator prompt through a certificate-verified connection. Keep the SQL and password out of saved histories and logs. If the login exists after an interruption, inspect its privileges and reuse it instead of resetting it.
 
    ```sql
    SELECT current_database(), current_user;
    COMMENT ON DATABASE relavix_crm_hosted IS 'Relavix CRM isolated hosted fictional preview';
-   CREATE ROLE relavix_runtime LOGIN;
+   CREATE ROLE relavix_runtime LOGIN PASSWORD '<unique-runtime-password>';
    ```
 
-4. In that `psql` session, run `\password relavix_runtime` and set a unique password using the hidden prompts. Save it in the owner’s secret storage. Create the runtime role with SQL because default roles created through the Neon Console receive elevated privileges. See [Neon role management](https://neon.com/docs/manage/roles) and [secure Neon connections](https://neon.com/docs/connect/connect-securely).
+4. Save the password in the owner’s secret storage. Neon requires the password in the SQL statement over TLS and encrypts it at rest. Client-generated verifiers, including those from `psql`’s `\password` command, fail with `XX000`. Create the runtime role with SQL because default roles created through the Neon Console receive elevated privileges. See [Neon role management](https://neon.com/docs/manage/roles) and [secure Neon connections](https://neon.com/docs/connect/connect-securely).
 
 ## Apply and verify the schema
 
